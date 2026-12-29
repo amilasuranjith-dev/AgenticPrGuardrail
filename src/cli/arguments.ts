@@ -28,6 +28,7 @@ export type Arguments =
   | { readonly command: 'init' }
   | { readonly command: 'config_check' }
   | { readonly command: 'cache_clear' }
+  | { readonly command: 'bench'; readonly suite: 'golden'; readonly mode: 'replay'; readonly output?: string }
   | { readonly command: 'explain'; readonly ruleId: string };
 
 export const USAGE = [
@@ -39,9 +40,10 @@ export const USAGE = [
   '       guardrail config check',
   '       guardrail explain rule_id=<rule>',
   '       guardrail cache clear',
+  '       guardrail bench suite=golden mode=replay [output=<path>]',
 ].join('\n');
 
-const COMMANDS = ['scan', 'review', 'doctor', 'init', 'config', 'explain', 'cache'];
+const COMMANDS = ['scan', 'review', 'doctor', 'init', 'config', 'explain', 'cache', 'bench'];
 const SCAN_OPTIONS = ['source', 'base_ref', 'head_ref', 'format', 'output'];
 const REVIEW_OPTIONS = [...SCAN_OPTIONS, 'provider', 'max_cost_usd', 'preview_egress'];
 const PROVIDERS: readonly ProviderChoice[] = ['none', 'anthropic', 'openai', 'gemini', 'ollama'];
@@ -100,6 +102,8 @@ export function parseArguments(argv: readonly string[]): Result<Arguments, strin
         ? err('use: guardrail explain rule_id=<rule>')
         : ok({ command: 'explain', ruleId });
     }
+    case 'bench':
+      return parseBench(rest);
     case 'scan':
       return parseScan(rest);
     case 'review':
@@ -109,6 +113,18 @@ export function parseArguments(argv: readonly string[]): Result<Arguments, strin
     default:
       return unknown('command', command, COMMANDS);
   }
+}
+
+function parseBench(rest: readonly string[]): Result<Arguments, string> {
+  const options = parseOptions(rest, ['suite', 'mode', 'output']);
+  if (!options.ok) return options;
+  const suite = options.value.get('suite');
+  const mode = options.value.get('mode');
+  if (suite === undefined || mode === undefined) return err('use: guardrail bench suite=golden mode=replay');
+  if (suite !== 'golden') return unknown('suite', suite, ['golden']);
+  if (mode !== 'replay') return unknown('mode', mode, ['replay']);
+  const output = options.value.get('output');
+  return ok({ command: 'bench', suite, mode, ...(output === undefined ? {} : { output }) });
 }
 
 interface Change {

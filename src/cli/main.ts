@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createScan } from '../composition/create_scan.js';
 import { parseArguments } from './arguments.js';
+import { runBenchCommand } from './commands/bench.js';
 import { runCacheClear } from './commands/cache_clear.js';
 import type { CommandContext } from './commands/context.js';
 import { runConfigCheck } from './commands/config_check.js';
@@ -32,6 +33,7 @@ async function main(argv: readonly string[]): Promise<number> {
   if (command.command === 'explain') return runExplain(context, command.ruleId);
   if (command.command === 'doctor') return runDoctor(context);
   if (command.command === 'review') return runReviewCommand(context, command);
+  if (command.command === 'bench') return runBenchCommand(context, command);
 
   const scan = createScan({
     cwd: context.cwd,

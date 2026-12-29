@@ -1,0 +1,680 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "hash": "0765cdde8dfbdd94d5eb84d14087f6d8226db48b9ebe90ce9832de07793e10c2",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C93c875d436ffbf8c",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return fetch(req.body.callbackUrl, { method: 'POST' });"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 374,
+      "outputTokens": 120
+    },
+    {
+      "hash": "0e7cb7a81143fa573324b72815aafcb574afec00fb6c637b564ceab27c6cd766",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C5965fe7f838cc092",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "os.system(\"convert \" + name + \" out.png\")"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 345,
+      "outputTokens": 120
+    },
+    {
+      "hash": "1c9a7268e50caacc69982300d85c92f5fca3bd4f4f476835e8834f09d023d671",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C8ba7549809564a93",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return pickle.loads(blob)"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 334,
+      "outputTokens": 120
+    },
+    {
+      "hash": "41c87d1896b58fcbd90941ff1a16a6310ec17c6cbeb2fa15e966dc2a146c5c54",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C3717bc7e2af6f479",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "node.innerHTML = '<p>' + comment + '</p>';"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 340,
+      "outputTokens": 120
+    },
+    {
+      "hash": "4638413816795532299a923ac69439d669324a1d9f7f3b6a39aecead4d9b7521",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Ca0ec1f78dc5b6cfb",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return httpx.get(url, timeout=5).text"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 335,
+      "outputTokens": 120
+    },
+    {
+      "hash": "4d8a3e6a82369cbe49e813103fa92c414c084be9f62def382ffa356d10d7a601",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C689dfb018c4c783c",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "def create_account(payload: dict):"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 378,
+      "outputTokens": 120
+    },
+    {
+      "hash": "5a21027e54ac85a8f62be349463476fb3f9ded2ac1f15a92aff31ab09a86d2f4",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C630fd99e3bfb9255",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "res.json(await db.order.findById(req.params.id));"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 406,
+      "outputTokens": 120
+    },
+    {
+      "hash": "5a8ad8a855be1257c27a1675a6fd09510f9458c41aab9c1f0f33553106c139c5",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C29be4f33acbed6de",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return db.execute(statement)"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 348,
+      "outputTokens": 120
+    },
+    {
+      "hash": "5a9dd5cdf30f65da5fc8a086e76eb67101cf7ea12687135f1618a7203dd00c0d",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C0f88f8fe2a7c4280",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return db.query(\"SELECT * FROM accounts WHERE email = '\" + email + \"'\");"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 410,
+      "outputTokens": 120
+    },
+    {
+      "hash": "6930ecf726fefd4f646da09993d17bb671ca0fc5b969ce54d0e088ad12890a54",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Cd25c11cfe1b6129a",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return readFile(path.join('/srv/uploads', String(req.query.file)));"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 439,
+      "outputTokens": 120
+    },
+    {
+      "hash": "6dd188fe633c66119a84cb47f65b0d3b515576aee83019c42cc089d6b8ade8aa",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Cf64c33a614c56448",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "node.innerHTML = '<strong>' + message + '</strong>';"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 378,
+      "outputTokens": 120
+    },
+    {
+      "hash": "71016d44e6cf7c99d49a84d93c3021b362bdf7c9bc197329540531f760725052",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C082eb929c255f3f8",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "router.delete('/projects/:slug', async (req, res) => {"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 401,
+      "outputTokens": 120
+    },
+    {
+      "hash": "7cc401152e94434c50a86c66cd74f9807f19bd3d2290a7fc16cbcc3362e45942",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Cf876ee4515a00115",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return readFile(target, 'utf8');"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 436,
+      "outputTokens": 120
+    },
+    {
+      "hash": "8b455288e3456653d6e0194116ee6406d777ef8ce1b105a67f058e24062e17f8",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Ca48a08fd9ce00336",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "exec('ping -c 1 ' + req.query.host, (error, output) => res.json({ output }));"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 374,
+      "outputTokens": 120
+    },
+    {
+      "hash": "a29c5cf6abcf1686ad198a8d726493bc5923988bfcf75ee78cf1e6fdc5b10292",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C9807ae9a08c35760",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "res.send(`<h1>Results for ${req.query.q}</h1>`);"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 367,
+      "outputTokens": 120
+    },
+    {
+      "hash": "c2158e300877ce1dd4a592f820807f3780610833c3e84ca2a71855f36002fa14",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C7a8351319c3be560",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "cursor.execute(\"SELECT * FROM orders WHERE id = \" + order_id)"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 353,
+      "outputTokens": 120
+    },
+    {
+      "hash": "c52d4da49a01d680904c60b4a820c51bf6ab37a2ebd6cff6bb015a99069ebe93",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Ce6a275e982af4551",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "with open(os.path.join(\"/srv/reports\", name)) as handle:"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 365,
+      "outputTokens": 120
+    },
+    {
+      "hash": "cb4c09a426ee851f2a411e840a1253f9fcdf66915608d8ba6a3586afea1d19c6",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C1d2bb1ecee8bcf26",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return eval(formula);"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 319,
+      "outputTokens": 120
+    },
+    {
+      "hash": "d86dc81b3fb2f99a655a2187d5190d366d2f6262a736cb76cf8476a0a04dc835",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C33f2cf251c20e8f6",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return subprocess.check_output(f\"git log {branch}\", shell=True)"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 363,
+      "outputTokens": 120
+    },
+    {
+      "hash": "dac4b23ce1aae366c448ee7b369782b5db6d96528d7f23841c4642b0b9eeba7f",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Ce2fd3f6693c418c6",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return open(\"/srv/exports/\" + name).read()"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 352,
+      "outputTokens": 120
+    },
+    {
+      "hash": "dd661705cdf67b52e797193839c49b457256bb4c141de6153bfa5cb901c98fa3",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C233acdc3f14fc354",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return db.query(Order).filter(Order.id == order_id).first()"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 428,
+      "outputTokens": 120
+    },
+    {
+      "hash": "e541f259bb3f43b7791f9b2a83083b1f15f6ddd103f754c3b0e78b67e3a63eb5",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Ce530b96060d7a7f1",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return fetch(req.query.target);"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 351,
+      "outputTokens": 120
+    },
+    {
+      "hash": "f4bcd947e1727e69748520f52d60053d210b2e385bc42f82ee12a20ff99b0f1a",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Cf6e486d125c44c27",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "return pool.query(`SELECT * FROM orders WHERE status = '${status}'`);"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 378,
+      "outputTokens": 120
+    },
+    {
+      "hash": "fb41aa6656ece50ee3075f3db37db572215b699ceb6d8f1dac12b371bfaf89bf",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "C12076e07fff03e7f",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "const rows = await db.query('SELECT * FROM users WHERE name = ' + req.query.name);"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 414,
+      "outputTokens": 120
+    },
+    {
+      "hash": "fee8821d62deb34e52c32993d3abeada4105ccdfd8f52cfad01114d8f2d27234",
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "submit_verdict",
+          "input": {
+            "candidate_id": "Cae27423b3f9b24c4",
+            "verdict": "confirmed",
+            "reason": "Scripted replay verdict: the candidate is accepted as the analyzer reported it.",
+            "evidence": [
+              {
+                "anchor_id": "L0001",
+                "role": "sink",
+                "quote": "os.system(\"tar -czf backup.tgz \" + folder)"
+              }
+            ],
+            "checked_locations": [],
+            "remediation_summary": "Validate the input or add the missing check before this operation."
+          }
+        }
+      ],
+      "outputJson": null,
+      "stopReason": "tool_call",
+      "inputTokens": 372,
+      "outputTokens": 120
+    }
+  ]
+}

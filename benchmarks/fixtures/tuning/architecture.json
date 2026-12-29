@@ -1,0 +1,120 @@
+[
+  {
+    "id": "arch-domain-imports-adapter-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Domain module imports a database adapter",
+    "source": "synthetic",
+    "license": "MIT",
+    "policyYaml": [
+      "version: 1",
+      "layers:",
+      "  domain: {paths: ['src/domain/**'], deny: ['adapters']}",
+      "  adapters: {paths: ['src/adapters/**']}"
+    ],
+    "baseFiles": {
+      "src/adapters/database.ts": ["export const database = { save: (value: unknown) => value };"],
+      "src/domain/invoice.ts": ["export interface Invoice {", "  total: number;", "}"]
+    },
+    "headFiles": {
+      "src/adapters/database.ts": ["export const database = { save: (value: unknown) => value };"],
+      "src/domain/invoice.ts": [
+        "import { database } from '../adapters/database.js';",
+        "",
+        "export interface Invoice {",
+        "  total: number;",
+        "}",
+        "",
+        "export const store = (invoice: Invoice) => database.save(invoice);"
+      ]
+    },
+    "expectedFindings": [{ "category": "architecture_boundary", "path": "src/domain/invoice.ts", "line": 1, "blocking": true }]
+  },
+  {
+    "id": "arch-restricted-client-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "HTTP client imported outside the adapter layer",
+    "source": "synthetic",
+    "license": "MIT",
+    "policyYaml": [
+      "version: 1",
+      "restricted_imports:",
+      "  http_client: {packages: ['axios'], except_paths: ['src/adapters/**'], message: 'Use the HTTP adapter.'}"
+    ],
+    "baseFiles": {},
+    "headFiles": {
+      "src/services/rates.ts": [
+        "import axios from 'axios';",
+        "",
+        "export const rates = () => axios.get('https://rates.example.com/latest');"
+      ]
+    },
+    "expectedFindings": [{ "category": "restricted_import", "path": "src/services/rates.ts", "line": 1, "blocking": true }]
+  },
+  {
+    "id": "arch-domain-imports-adapter-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "Python domain module imports an adapter",
+    "source": "synthetic",
+    "license": "MIT",
+    "policyYaml": [
+      "version: 1",
+      "layers:",
+      "  domain: {paths: ['shop/domain/**'], deny: ['adapters']}",
+      "  adapters: {paths: ['shop/adapters/**']}"
+    ],
+    "baseFiles": {
+      "shop/adapters/db.py": ["def save(value):", "    return value"]
+    },
+    "headFiles": {
+      "shop/adapters/db.py": ["def save(value):", "    return value"],
+      "shop/domain/cart.py": [
+        "from ..adapters import db",
+        "",
+        "def checkout(cart):",
+        "    return db.save(cart)"
+      ]
+    },
+    "expectedFindings": [{ "category": "architecture_boundary", "path": "shop/domain/cart.py", "line": 1, "blocking": true }]
+  },
+  {
+    "id": "arch-restricted-client-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "Database driver imported outside storage",
+    "source": "synthetic",
+    "license": "MIT",
+    "policyYaml": [
+      "version: 1",
+      "restricted_imports:",
+      "  database_driver: {packages: ['psycopg2'], except_paths: ['app/storage/**'], message: 'Use the storage layer.'}"
+    ],
+    "baseFiles": {},
+    "headFiles": {
+      "app/views/report.py": [
+        "import psycopg2",
+        "",
+        "def connect(dsn):",
+        "    return psycopg2.connect(dsn)"
+      ]
+    },
+    "expectedFindings": [{ "category": "restricted_import", "path": "app/views/report.py", "line": 1, "blocking": true }]
+  },
+  {
+    "id": "policy-rule-switched-off",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Change switches off an enforced rule",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {
+      ".guardrail.yml": ["version: 1", "rules:", "  GR_SQL_INJECTION: {mode: enforce}"]
+    },
+    "headFiles": {
+      ".guardrail.yml": ["version: 1", "rules:", "  GR_SQL_INJECTION: {mode: off, reason: 'too noisy'}"]
+    },
+    "expectedFindings": [{ "category": "policy_change", "path": ".guardrail.yml", "line": 3 }]
+  }
+]

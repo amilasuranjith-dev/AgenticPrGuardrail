@@ -1,0 +1,419 @@
+[
+  {
+    "id": "clean-parameterized-query-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Parameterized query",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/repo/users.ts": [
+        "import { db } from './db';",
+        "",
+        "export function userByEmail(email: string) {",
+        "  return db.query('SELECT * FROM users WHERE email = $1', [email]);",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-parameterized-query-py",
+    "kind": "clean",
+    "language": "python",
+    "title": "Parameterized cursor query",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/users.py": [
+        "def user_by_id(cursor, user_id):",
+        "    cursor.execute(\"SELECT * FROM users WHERE id = %s\", (user_id,))",
+        "    return cursor.fetchone()"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-numeric-id-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Value turned into a number before the query",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/repo/items.ts": [
+        "import { db } from './db';",
+        "",
+        "export function itemById(id: string) {",
+        "  return db.query('SELECT * FROM items WHERE id = ' + Number(id));",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-basename-read-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Read limited to a base name",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/files/avatar.ts": [
+        "import { readFile } from 'node:fs/promises';",
+        "import path from 'node:path';",
+        "",
+        "const AVATAR_DIR = path.join(__dirname, 'avatars');",
+        "",
+        "export function readAvatar(name: string) {",
+        "  return readFile(path.join(AVATAR_DIR, path.basename(name)));",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-containment-check-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Resolved path checked against its root",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/files/asset.ts": [
+        "import { readFile } from 'node:fs/promises';",
+        "import path from 'node:path';",
+        "",
+        "const ROOT = path.resolve('public');",
+        "",
+        "export function readAsset(name: string) {",
+        "  const target = path.resolve(ROOT, name);",
+        "  if (!target.startsWith(ROOT + path.sep)) throw new Error('outside root');",
+        "  return readFile(target, 'utf8');",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-secure-filename-py",
+    "kind": "clean",
+    "language": "python",
+    "title": "Upload name cleaned before opening",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/uploads.py": [
+        "import os",
+        "from werkzeug.utils import secure_filename",
+        "",
+        "UPLOAD_DIR = \"/srv/uploads\"",
+        "",
+        "def read_upload(name):",
+        "    with open(os.path.join(UPLOAD_DIR, secure_filename(name))) as handle:",
+        "        return handle.read()"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-owner-scoped-route-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Authenticated lookup scoped to the owner",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/routes/invoices.ts": [
+        "import express from 'express';",
+        "import { db } from '../db';",
+        "import { requireAuth } from '../middleware/auth';",
+        "",
+        "export const router = express.Router();",
+        "",
+        "router.get('/invoices/:id', requireAuth, async (req, res) => {",
+        "  res.json(await db.invoice.findFirst({ where: { id: req.params.id, userId: req.user.id } }));",
+        "});"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-guarded-post-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Create route behind authentication",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/routes/notes.ts": [
+        "import express from 'express';",
+        "import { noteService } from '../services/notes';",
+        "import { requireAuth } from '../middleware/auth';",
+        "",
+        "export const router = express.Router();",
+        "",
+        "router.post('/notes', requireAuth, async (req, res) => {",
+        "  res.status(201).json(await noteService.create(req.user.id, req.body));",
+        "});"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-owner-scoped-route-py",
+    "kind": "clean",
+    "language": "python",
+    "title": "FastAPI lookup scoped to the current user",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/routes/invoices.py": [
+        "from fastapi import APIRouter, Depends",
+        "from app.auth import get_current_user",
+        "from app.db import db",
+        "from app.models import Invoice",
+        "",
+        "router = APIRouter()",
+        "",
+        "@router.get(\"/invoices/{invoice_id}\")",
+        "def read_invoice(invoice_id: int, user=Depends(get_current_user)):",
+        "    return db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.owner_id == user.id).first()"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-layered-import-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Adapter imports the domain, which is allowed",
+    "source": "synthetic",
+    "license": "MIT",
+    "policyYaml": [
+      "version: 1",
+      "layers:",
+      "  domain: {paths: ['src/domain/**'], deny: ['adapters']}",
+      "  adapters: {paths: ['src/adapters/**']}"
+    ],
+    "baseFiles": {
+      "src/domain/order.ts": ["export interface Order {", "  total: number;", "}"]
+    },
+    "headFiles": {
+      "src/domain/order.ts": ["export interface Order {", "  total: number;", "}"],
+      "src/adapters/orders.ts": [
+        "import type { Order } from '../domain/order.js';",
+        "",
+        "export const total = (orders: Order[]) => orders.reduce((sum, order) => sum + order.total, 0);"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-argument-list-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Program started with an argument list and no shell",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/tools/git.ts": [
+        "import { execFile } from 'node:child_process';",
+        "",
+        "export function show(ref: string, done: (output: string) => void) {",
+        "  execFile('git', ['show', '--stat', ref], (error, output) => done(output));",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-argument-list-py",
+    "kind": "clean",
+    "language": "python",
+    "title": "Subprocess with a list and no shell",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "tools/ping.py": [
+        "import subprocess",
+        "",
+        "def ping(host):",
+        "    return subprocess.run([\"ping\", \"-c\", \"1\", host], check=True)"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-fixed-host-request-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Request to a fixed host with an encoded id",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/clients/profile.ts": [
+        "export function profile(id: string) {",
+        "  return fetch(`https://api.example.com/profiles/${encodeURIComponent(id)}`);",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-escaped-output-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "HTML response with an escaped value",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/routes/greet.ts": [
+        "import express from 'express';",
+        "import escapeHtml from 'escape-html';",
+        "",
+        "export const router = express.Router();",
+        "",
+        "router.get('/greet', (req, res) => {",
+        "  res.send('<p>Hello ' + escapeHtml(req.query.name) + '</p>');",
+        "});"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-safe-yaml-py",
+    "kind": "clean",
+    "language": "python",
+    "title": "Safe YAML and JSON loading",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/loaders.py": [
+        "import json",
+        "import yaml",
+        "",
+        "def load_settings(text):",
+        "    return yaml.safe_load(text)",
+        "",
+        "def load_event(text):",
+        "    return json.loads(text)"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-price-logic-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Discount calculation",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {
+      "src/pricing.ts": [
+        "export function total(prices: number[]) {",
+        "  return prices.reduce((sum, price) => sum + price, 0);",
+        "}"
+      ]
+    },
+    "headFiles": {
+      "src/pricing.ts": [
+        "export function total(prices: number[], discount = 0) {",
+        "  const sum = prices.reduce((running, price) => running + price, 0);",
+        "  return Math.max(0, sum - discount);",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-date-format-js",
+    "kind": "clean",
+    "language": "javascript",
+    "title": "Date formatting helper",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/format.js": [
+        "export function isoDay(date) {",
+        "  return date.toISOString().slice(0, 10);",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-dataclass-py",
+    "kind": "clean",
+    "language": "python",
+    "title": "Plain data model and totals",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "shop/basket.py": [
+        "from dataclasses import dataclass",
+        "",
+        "@dataclass",
+        "class Line:",
+        "    price: int",
+        "    quantity: int",
+        "",
+        "def basket_total(lines):",
+        "    return sum(line.price * line.quantity for line in lines)"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-text-content-js",
+    "kind": "clean",
+    "language": "javascript",
+    "title": "User text written as text, not HTML",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "web/name.js": [
+        "export function showName(node, name) {",
+        "  node.textContent = name;",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  },
+  {
+    "id": "clean-pagination-query-ts",
+    "kind": "clean",
+    "language": "typescript",
+    "title": "Paged query with bound values",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/repo/events.ts": [
+        "import { pool } from './pool';",
+        "",
+        "export function eventPage(page: number, size: number) {",
+        "  return pool.query('SELECT * FROM events ORDER BY id LIMIT $1 OFFSET $2', [size, page * size]);",
+        "}"
+      ]
+    },
+    "expectedFindings": []
+  }
+]

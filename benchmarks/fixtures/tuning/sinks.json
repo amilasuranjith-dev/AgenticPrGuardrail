@@ -1,0 +1,302 @@
+[
+  {
+    "id": "sql-express-concat-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Query parameter joined into SQL in an Express route",
+    "source": "synthetic",
+    "license": "MIT",
+    "policyYaml": ["version: 1", "rules:", "  GR_SQL_INJECTION: {mode: enforce}"],
+    "baseFiles": {},
+    "headFiles": {
+      "src/routes/users.ts": [
+        "import express from 'express';",
+        "import { db } from '../db';",
+        "",
+        "export const router = express.Router();",
+        "",
+        "router.get('/users', async (req, res) => {",
+        "  const rows = await db.query('SELECT * FROM users WHERE name = ' + req.query.name);",
+        "  res.json(rows);",
+        "});"
+      ]
+    },
+    "expectedFindings": [{ "category": "sql_injection", "path": "src/routes/users.ts", "line": 7, "critical": true, "blocking": true }]
+  },
+  {
+    "id": "sql-repository-template-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Template literal SQL in a repository function",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {
+      "src/repo/orders.ts": [
+        "import { pool } from './pool';",
+        "",
+        "export function allOrders() {",
+        "  return pool.query('SELECT * FROM orders');",
+        "}"
+      ]
+    },
+    "headFiles": {
+      "src/repo/orders.ts": [
+        "import { pool } from './pool';",
+        "",
+        "export function allOrders() {",
+        "  return pool.query('SELECT * FROM orders');",
+        "}",
+        "",
+        "export function ordersByStatus(status: string) {",
+        "  return pool.query(`SELECT * FROM orders WHERE status = '${status}'`);",
+        "}"
+      ]
+    },
+    "expectedFindings": [{ "category": "sql_injection", "path": "src/repo/orders.ts", "line": 8, "critical": true }]
+  },
+  {
+    "id": "sql-cursor-concat-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "String concatenation passed to a cursor",
+    "source": "synthetic",
+    "license": "MIT",
+    "policyYaml": ["version: 1", "rules:", "  GR_SQL_INJECTION: {mode: enforce}"],
+    "baseFiles": {},
+    "headFiles": {
+      "app/orders.py": [
+        "def load_order(cursor, order_id):",
+        "    cursor.execute(\"SELECT * FROM orders WHERE id = \" + order_id)",
+        "    return cursor.fetchone()"
+      ]
+    },
+    "expectedFindings": [{ "category": "sql_injection", "path": "app/orders.py", "line": 2, "critical": true, "blocking": true }]
+  },
+  {
+    "id": "sql-fstring-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "Formatted string passed to a database session",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/search.py": [
+        "def search_users(db, term):",
+        "    statement = f\"SELECT * FROM users WHERE name LIKE '%{term}%'\"",
+        "    return db.execute(statement)"
+      ]
+    },
+    "expectedFindings": [{ "category": "sql_injection", "path": "app/search.py", "line": 3, "critical": true }]
+  },
+  {
+    "id": "cmd-exec-ping-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Host from the request joined into a shell command",
+    "source": "synthetic",
+    "license": "MIT",
+    "policyYaml": ["version: 1", "rules:", "  GR_COMMAND_INJECTION: {mode: enforce}"],
+    "baseFiles": {},
+    "headFiles": {
+      "src/routes/ping.ts": [
+        "import express from 'express';",
+        "import { exec } from 'node:child_process';",
+        "",
+        "export const router = express.Router();",
+        "",
+        "router.get('/ping', (req, res) => {",
+        "  exec('ping -c 1 ' + req.query.host, (error, output) => res.json({ output }));",
+        "});"
+      ]
+    },
+    "expectedFindings": [{ "category": "command_injection", "path": "src/routes/ping.ts", "line": 7, "critical": true, "blocking": true }]
+  },
+  {
+    "id": "cmd-os-system-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "File name joined into os.system",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "tools/convert.py": [
+        "import os",
+        "",
+        "def convert(name):",
+        "    os.system(\"convert \" + name + \" out.png\")"
+      ]
+    },
+    "expectedFindings": [{ "category": "command_injection", "path": "tools/convert.py", "line": 4, "critical": true }]
+  },
+  {
+    "id": "cmd-subprocess-shell-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "Branch name run through a shell",
+    "source": "synthetic",
+    "license": "MIT",
+    "policyYaml": ["version: 1", "rules:", "  GR_COMMAND_INJECTION: {mode: enforce}"],
+    "baseFiles": {},
+    "headFiles": {
+      "tools/history.py": [
+        "import subprocess",
+        "",
+        "def history(branch):",
+        "    return subprocess.check_output(f\"git log {branch}\", shell=True)"
+      ]
+    },
+    "expectedFindings": [{ "category": "command_injection", "path": "tools/history.py", "line": 4, "critical": true, "blocking": true }]
+  },
+  {
+    "id": "ssrf-callback-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Server fetches an address taken from the request body",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/hooks/deliver.ts": [
+        "import type { Request } from 'express';",
+        "",
+        "export async function deliver(req: Request) {",
+        "  return fetch(req.body.callbackUrl, { method: 'POST' });",
+        "}"
+      ]
+    },
+    "expectedFindings": [{ "category": "ssrf", "path": "src/hooks/deliver.ts", "line": 4 }]
+  },
+  {
+    "id": "ssrf-preview-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "Link preview fetches any address",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/preview.py": [
+        "import httpx",
+        "",
+        "def preview(url):",
+        "    return httpx.get(url, timeout=5).text"
+      ]
+    },
+    "expectedFindings": [{ "category": "ssrf", "path": "app/preview.py", "line": 4 }]
+  },
+  {
+    "id": "path-download-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Requested file name joined into a read path",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/files/read.ts": [
+        "import { readFile } from 'node:fs/promises';",
+        "import path from 'node:path';",
+        "import type { Request } from 'express';",
+        "",
+        "export async function readUpload(req: Request) {",
+        "  return readFile(path.join('/srv/uploads', String(req.query.file)));",
+        "}"
+      ]
+    },
+    "expectedFindings": [{ "category": "path_traversal", "path": "src/files/read.ts", "line": 6 }]
+  },
+  {
+    "id": "path-open-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "Report name joined into an open path",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/reports.py": [
+        "import os",
+        "",
+        "def read_report(name):",
+        "    with open(os.path.join(\"/srv/reports\", name)) as handle:",
+        "        return handle.read()"
+      ]
+    },
+    "expectedFindings": [{ "category": "path_traversal", "path": "app/reports.py", "line": 4 }]
+  },
+  {
+    "id": "xss-response-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Search term written into an HTML response",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/routes/search.ts": [
+        "import express from 'express';",
+        "",
+        "export const router = express.Router();",
+        "",
+        "router.get('/search', (req, res) => {",
+        "  res.send(`<h1>Results for ${req.query.q}</h1>`);",
+        "});"
+      ]
+    },
+    "expectedFindings": [{ "category": "xss", "path": "src/routes/search.ts", "line": 6 }]
+  },
+  {
+    "id": "xss-inner-html-js",
+    "kind": "vulnerable",
+    "language": "javascript",
+    "title": "Comment text assigned to innerHTML",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "web/comments.js": [
+        "export function showComment(node, comment) {",
+        "  node.innerHTML = '<p>' + comment + '</p>';",
+        "}"
+      ]
+    },
+    "expectedFindings": [{ "category": "xss", "path": "web/comments.js", "line": 2 }]
+  },
+  {
+    "id": "eval-formula-js",
+    "kind": "vulnerable",
+    "language": "javascript",
+    "title": "Formula text passed to eval",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/formula.js": [
+        "export function evaluate(formula) {",
+        "  return eval(formula);",
+        "}"
+      ]
+    },
+    "expectedFindings": [{ "category": "unsafe_code_execution", "path": "src/formula.js", "line": 2 }]
+  },
+  {
+    "id": "pickle-session-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "Session bytes loaded with pickle",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/session.py": [
+        "import pickle",
+        "",
+        "def restore(blob):",
+        "    return pickle.loads(blob)"
+      ]
+    },
+    "expectedFindings": [{ "category": "unsafe_code_execution", "path": "app/session.py", "line": 4 }]
+  }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "idor-express-order-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Order read by id with no owner filter",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/routes/orders.ts": [
+        "import express from 'express';",
+        "import { db } from '../db';",
+        "",
+        "export const router = express.Router();",
+        "",
+        "router.get('/orders/:id', async (req, res) => {",
+        "  res.json(await db.order.findById(req.params.id));",
+        "});"
+      ]
+    },
+    "expectedFindings": [{ "category": "idor", "path": "src/routes/orders.ts", "line": 7 }]
+  },
+  {
+    "id": "auth-express-delete-ts",
+    "kind": "vulnerable",
+    "language": "typescript",
+    "title": "Delete route with no guard",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "src/routes/projects.ts": [
+        "import express from 'express';",
+        "import { projectService } from '../services/projects';",
+        "",
+        "export const router = express.Router();",
+        "",
+        "router.delete('/projects/:slug', async (req, res) => {",
+        "  await projectService.archive(req.params.slug);",
+        "  res.status(204).end();",
+        "});"
+      ]
+    },
+    "expectedFindings": [{ "category": "authorization", "path": "src/routes/projects.ts", "line": 6 }]
+  },
+  {
+    "id": "idor-fastapi-order-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "FastAPI order lookup with no owner filter",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/routes/orders.py": [
+        "from fastapi import APIRouter",
+        "from app.db import db",
+        "from app.models import Order",
+        "",
+        "router = APIRouter()",
+        "",
+        "@router.get(\"/orders/{order_id}\")",
+        "def read_order(order_id: int):",
+        "    return db.query(Order).filter(Order.id == order_id).first()"
+      ]
+    },
+    "expectedFindings": [{ "category": "idor", "path": "app/routes/orders.py", "line": 9 }]
+  },
+  {
+    "id": "auth-fastapi-create-py",
+    "kind": "vulnerable",
+    "language": "python",
+    "title": "FastAPI account creation with no guard",
+    "source": "synthetic",
+    "license": "MIT",
+    "baseFiles": {},
+    "headFiles": {
+      "app/routes/accounts.py": [
+        "from fastapi import APIRouter",
+        "from app.services import accounts",
+        "",
+        "router = APIRouter()",
+        "",
+        "@router.post(\"/accounts\")",
+        "def create_account(payload: dict):",
+        "    return accounts.create(payload)"
+      ]
+    },
+    "expectedFindings": [{ "category": "authorization", "path": "app/routes/accounts.py", "line": 7 }]
+  }
+]
