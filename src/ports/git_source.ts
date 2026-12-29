@@ -4,28 +4,23 @@ export type ChangeRequest =
   | { readonly source: 'staged' }
   | { readonly source: 'range'; readonly baseRef?: string; readonly headRef?: string };
 
-export interface ChangedFile {
-  readonly path: string;
-  readonly previousPath: string | null;
-  readonly status: 'added' | 'modified' | 'deleted' | 'renamed';
-  /** Unified diff of this file. */
-  readonly patch: string;
-}
-
 export interface ChangeSet {
+  /** For a range this is the merge base. */
   readonly baseSha: string;
-  /** Null for staged changes, which have no commit yet. */
-  readonly headSha: string | null;
-  readonly files: readonly ChangedFile[];
+  /** The head commit, or the tree hash of the index for staged changes. */
+  readonly headSha: string;
+  /** Unified diff as written by git. */
+  readonly diff: Uint8Array;
 }
 
 export interface GitError {
-  readonly kind: 'not_a_repository' | 'unknown_ref' | 'command_failed';
+  readonly kind: 'not_a_repository' | 'unknown_ref' | 'no_merge_base' | 'command_failed';
   readonly message: string;
 }
 
 export interface GitSource {
   readChange(request: ChangeRequest): Promise<Result<ChangeSet, GitError>>;
-  /** Reads a tracked file. A null commit means the index. A missing file gives null. */
-  readFile(commitSha: string | null, path: string): Promise<Result<string | null, GitError>>;
+  fileSize(sha: string, path: string): Promise<Result<number, GitError>>;
+  /** Reads the stored content at a commit or tree, never the working copy. */
+  readFile(sha: string, path: string): Promise<Result<Uint8Array, GitError>>;
 }

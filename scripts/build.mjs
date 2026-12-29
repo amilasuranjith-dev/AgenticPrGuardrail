@@ -1,4 +1,5 @@
-// Bundles the entry points that exist. The CLI arrives in T1.4 and the Action in T2.3.
+// Bundles the entry points that exist: dist/cli.js now, and the Action from T2.3.
+// The CLI keeps the shebang line of its source file.
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
