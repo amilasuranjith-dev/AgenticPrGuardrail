@@ -3,9 +3,12 @@ import { createScan } from '../composition/create_scan.js';
 import { parseArguments } from './arguments.js';
 import type { CommandContext } from './commands/context.js';
 import { runConfigCheck } from './commands/config_check.js';
+import { runDoctor } from './commands/doctor.js';
 import { runExplain } from './commands/explain.js';
 import { runInit } from './commands/init.js';
-import { EXIT_BLOCKING, EXIT_CLEAN, EXIT_ERROR } from './exit_codes.js';
+import { reportRun } from './commands/report.js';
+import { runReviewCommand } from './commands/review.js';
+import { EXIT_ERROR } from './exit_codes.js';
 
 async function main(argv: readonly string[]): Promise<number> {
   const fail = (message: string): number => {
@@ -25,6 +28,8 @@ async function main(argv: readonly string[]): Promise<number> {
   if (command.command === 'init') return runInit(context);
   if (command.command === 'config_check') return runConfigCheck(context);
   if (command.command === 'explain') return runExplain(context, command.ruleId);
+  if (command.command === 'doctor') return runDoctor(context);
+  if (command.command === 'review') return runReviewCommand(context, command);
 
   const scan = createScan({
     cwd: context.cwd,
@@ -33,15 +38,7 @@ async function main(argv: readonly string[]): Promise<number> {
   });
   const result = await scan.run(command.request);
   if (!result.ok) return fail(result.error.message);
-
-  const blocking = result.value.findings.some((finding) => finding.disposition === 'blocking');
-  const reported = await scan.reporter.report(result.value);
-  if (!reported.ok) {
-    fail(reported.error.message);
-    return blocking ? EXIT_BLOCKING : EXIT_ERROR;
-  }
-  if (blocking) return EXIT_BLOCKING;
-  return result.value.failed === true ? EXIT_ERROR : EXIT_CLEAN;
+  return reportRun(context, scan.reporter, result.value);
 }
 
 try {

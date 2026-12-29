@@ -65,8 +65,8 @@ function changedPath(file: DiffFile): ChangedPath {
 
 const gitFailed = (error: GitError): Result<never, ScanError> => err({ message: error.message });
 
-/** The policy as it is at the head of the change. */
-async function loadPolicy(
+/** The policy as it is at one commit. The scan reads it at the head of the change. */
+export async function loadPolicy(
   dependencies: ScanDependencies,
   headSha: string,
   tracked: ReadonlySet<string>,

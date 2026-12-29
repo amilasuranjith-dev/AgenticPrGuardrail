@@ -1,6 +1,10 @@
 import { closest } from '../domain/closest.js';
+import { usdToMicro } from '../domain/money.js';
 import { err, ok, type Result } from '../domain/result.js';
+import type { MicroUsd, Policy } from '../domain/types.js';
 import type { ChangeRequest } from '../ports/git_source.js';
+
+export type ProviderChoice = NonNullable<NonNullable<Policy['llm']>['provider']>;
 
 export type Arguments =
   | {
@@ -8,19 +12,34 @@ export type Arguments =
       readonly request: ChangeRequest;
       readonly format: 'terminal' | 'json';
     }
+  | {
+      readonly command: 'review';
+      readonly request: ChangeRequest;
+      readonly format: 'terminal' | 'json';
+      readonly provider?: ProviderChoice;
+      readonly maxCostMicroUsd?: MicroUsd;
+      readonly previewEgress: boolean;
+    }
+  | { readonly command: 'doctor' }
   | { readonly command: 'init' }
   | { readonly command: 'config_check' }
   | { readonly command: 'explain'; readonly ruleId: string };
 
 export const USAGE = [
   'usage: guardrail scan [source=staged|range] [base_ref=<ref>] [head_ref=<ref>] [format=terminal|json]',
+  '       guardrail review [source=staged|range] [base_ref=<ref>] [head_ref=<ref>] [format=terminal|json]',
+  '                        [provider=none|anthropic|openai|gemini|ollama] [max_cost_usd=<amount>] [preview_egress=true|false]',
+  '       guardrail doctor',
   '       guardrail init',
   '       guardrail config check',
   '       guardrail explain rule_id=<rule>',
 ].join('\n');
 
-const COMMANDS = ['scan', 'init', 'config', 'explain'];
+const COMMANDS = ['scan', 'review', 'doctor', 'init', 'config', 'explain'];
 const SCAN_OPTIONS = ['source', 'base_ref', 'head_ref', 'format'];
+const REVIEW_OPTIONS = [...SCAN_OPTIONS, 'provider', 'max_cost_usd', 'preview_egress'];
+const PROVIDERS: readonly ProviderChoice[] = ['none', 'anthropic', 'openai', 'gemini', 'ollama'];
+const BOOLEANS = ['true', 'false'];
 const SOURCES = ['staged', 'range'];
 const FORMATS = ['terminal', 'json'];
 
@@ -71,16 +90,22 @@ export function parseArguments(argv: readonly string[]): Result<Arguments, strin
     }
     case 'scan':
       return parseScan(rest);
+    case 'review':
+      return parseReview(rest);
+    case 'doctor':
+      return rest.length === 0 ? ok({ command: 'doctor' }) : err('doctor takes no options');
     default:
       return unknown('command', command, COMMANDS);
   }
 }
 
-function parseScan(rest: readonly string[]): Result<Arguments, string> {
-  const options = parseOptions(rest, SCAN_OPTIONS);
-  if (!options.ok) return options;
-  const values = options.value;
+interface Change {
+  readonly request: ChangeRequest;
+  readonly format: 'terminal' | 'json';
+}
 
+/** The options that `scan` and `review` share. */
+function parseChange(values: ReadonlyMap<string, string>): Result<Change, string> {
   const source = values.get('source') ?? 'range';
   if (!SOURCES.includes(source)) return unknown('source', source, SOURCES);
   const format = values.get('format') ?? 'terminal';
@@ -99,5 +124,43 @@ function parseScan(rest: readonly string[]): Result<Arguments, string> {
           ...(baseRef === undefined ? {} : { baseRef }),
           ...(headRef === undefined ? {} : { headRef }),
         };
-  return ok({ command: 'scan', request, format: format as 'terminal' | 'json' });
+  return ok({ request, format: format as 'terminal' | 'json' });
+}
+
+function parseScan(rest: readonly string[]): Result<Arguments, string> {
+  const options = parseOptions(rest, SCAN_OPTIONS);
+  if (!options.ok) return options;
+  const change = parseChange(options.value);
+  return change.ok ? ok({ command: 'scan', ...change.value }) : change;
+}
+
+function parseReview(rest: readonly string[]): Result<Arguments, string> {
+  const options = parseOptions(rest, REVIEW_OPTIONS);
+  if (!options.ok) return options;
+  const values = options.value;
+  const change = parseChange(values);
+  if (!change.ok) return change;
+
+  const given = values.get('provider');
+  const provider = PROVIDERS.find((name) => name === given);
+  if (given !== undefined && provider === undefined) return unknown('provider', given, PROVIDERS);
+
+  const preview = values.get('preview_egress') ?? 'false';
+  if (!BOOLEANS.includes(preview)) return unknown('preview_egress value', preview, BOOLEANS);
+
+  const amount = values.get('max_cost_usd');
+  let maxCostMicroUsd: MicroUsd | undefined;
+  if (amount !== undefined) {
+    const micro = /^\d{1,6}(\.\d{1,6})?$/.test(amount) ? usdToMicro(Number(amount)) : null;
+    if (micro?.ok !== true) return err('max_cost_usd needs an amount such as 0.15');
+    maxCostMicroUsd = micro.value;
+  }
+
+  return ok({
+    command: 'review',
+    ...change.value,
+    previewEgress: preview === 'true',
+    ...(provider === undefined ? {} : { provider }),
+    ...(maxCostMicroUsd === undefined ? {} : { maxCostMicroUsd }),
+  });
 }

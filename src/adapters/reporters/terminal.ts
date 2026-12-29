@@ -43,8 +43,9 @@ export function formatTerminal(run: RunReport): string {
       : `${plural(blocking, 'blocking finding')}${other > 0 ? `, ${other} advisory` : ''}.`;
   const nothing = run.filesChanged === 0 ? 'Nothing to check: no changes found. ' : '';
   const seconds = (run.durationMs / 1000).toFixed(1);
+  const model = run.modelUsed ? 'A model checked open questions.' : 'No model was used.';
   lines.push(
-    `${nothing}${summary} ${plural(run.filesChecked, 'file')} checked in ${seconds} s. No model was used.`,
+    `${nothing}${summary} ${plural(run.filesChecked, 'file')} checked in ${seconds} s. ${model}`,
     `Policy: ${run.policySource}.`,
     ...run.notes,
   );

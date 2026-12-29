@@ -55,6 +55,20 @@ export class GitCliSource implements GitSource {
     return ok(output.stdout.toString('utf8').split('\0').filter((path) => path !== ''));
   }
 
+  async listSymlinks(sha: string): Promise<Result<readonly string[], GitError>> {
+    if (!SHA.test(sha)) return err({ kind: 'unknown_ref', message: 'not a commit or tree hash' });
+    const output = await this.run(['ls-tree', '-r', '-z', '--full-tree', sha]);
+    if (output.code !== 0) return failed(output, 'cannot list the files');
+    // Each entry is "<mode> <type> <hash>\t<path>". Mode 120000 is a symbolic link.
+    return ok(
+      output.stdout
+        .toString('utf8')
+        .split('\0')
+        .filter((entry) => entry.startsWith('120000 '))
+        .map((entry) => entry.slice(entry.indexOf('\t') + 1)),
+    );
+  }
+
   async fileSize(sha: string, path: string): Promise<Result<number, GitError>> {
     if (!SHA.test(sha)) return err({ kind: 'unknown_ref', message: 'not a commit or tree hash' });
     const output = await this.run(['cat-file', '-s', `${sha}:${path}`]);

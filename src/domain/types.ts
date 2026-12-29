@@ -31,6 +31,8 @@ export interface EgressReceipt {
   readonly provider: string;
   readonly host: string;
   readonly runId: string;
+  /** Random ID. A receipt is used once, plus one planned retry. */
+  readonly nonce: string;
   readonly expiresAtMs: number;
   readonly hmac: string;
 }
