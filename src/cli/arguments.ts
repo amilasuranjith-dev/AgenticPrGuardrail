@@ -1,59 +1,85 @@
+import { closest } from '../domain/closest.js';
 import { err, ok, type Result } from '../domain/result.js';
 import type { ChangeRequest } from '../ports/git_source.js';
 
-export interface Arguments {
-  readonly request: ChangeRequest;
-  readonly format: 'terminal' | 'json';
-}
+export type Arguments =
+  | {
+      readonly command: 'scan';
+      readonly request: ChangeRequest;
+      readonly format: 'terminal' | 'json';
+    }
+  | { readonly command: 'init' }
+  | { readonly command: 'config_check' }
+  | { readonly command: 'explain'; readonly ruleId: string };
 
-export const USAGE =
-  'usage: guardrail scan [source=staged|range] [base_ref=<ref>] [head_ref=<ref>] [format=terminal|json]';
+export const USAGE = [
+  'usage: guardrail scan [source=staged|range] [base_ref=<ref>] [head_ref=<ref>] [format=terminal|json]',
+  '       guardrail init',
+  '       guardrail config check',
+  '       guardrail explain rule_id=<rule>',
+].join('\n');
 
-const COMMANDS = ['scan'];
-const OPTIONS = ['source', 'base_ref', 'head_ref', 'format'];
+const COMMANDS = ['scan', 'init', 'config', 'explain'];
+const SCAN_OPTIONS = ['source', 'base_ref', 'head_ref', 'format'];
 const SOURCES = ['staged', 'range'];
 const FORMATS = ['terminal', 'json'];
 
-function distance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i += 1) {
-    const current = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      const change = a[i - 1] === b[j - 1] ? 0 : 1;
-      current.push(
-        Math.min(
-          (previous[j] as number) + 1,
-          (current[j - 1] as number) + 1,
-          (previous[j - 1] as number) + change,
-        ),
-      );
-    }
-    previous = current;
-  }
-  return previous[b.length] as number;
-}
-
 function unknown(what: string, value: string, valid: readonly string[]): Result<never, string> {
   const short = value.slice(0, 40);
-  const closest = [...valid].sort((a, b) => distance(short, a) - distance(short, b))[0] as string;
-  return err(`unknown ${what} "${short}". Did you mean "${closest}"?`);
+  const near = closest(short, valid);
+  const hint = near === null ? `Use one of: ${valid.join(', ')}.` : `Did you mean "${near}"?`;
+  return err(`unknown ${what} "${short}". ${hint}`);
 }
 
-export function parseArguments(argv: readonly string[]): Result<Arguments, string> {
-  const [command, ...rest] = argv;
-  if (command === undefined) return err(USAGE);
-  if (!COMMANDS.includes(command)) return unknown('command', command, COMMANDS);
-
+function parseOptions(
+  items: readonly string[],
+  valid: readonly string[],
+): Result<ReadonlyMap<string, string>, string> {
   const values = new Map<string, string>();
-  for (const item of rest) {
+  for (const item of items) {
     const equals = item.indexOf('=');
     const key = equals === -1 ? item : item.slice(0, equals);
-    if (!OPTIONS.includes(key)) return unknown('option', key, OPTIONS);
+    if (!valid.includes(key)) return unknown('option', key, valid);
     const value = equals === -1 ? '' : item.slice(equals + 1);
     if (value === '') return err(`option "${key}" needs a value, as in ${key}=<value>`);
     if (values.has(key)) return err(`option "${key}" is given twice`);
     values.set(key, value);
   }
+  return ok(values);
+}
+
+export function parseArguments(argv: readonly string[]): Result<Arguments, string> {
+  const [command, ...rest] = argv;
+  if (command === undefined) return err(USAGE);
+
+  switch (command) {
+    case 'init':
+      return rest.length === 0 ? ok({ command: 'init' }) : err('init takes no options');
+    case 'config': {
+      const [action, ...extra] = rest;
+      if (action === undefined) return err('use: guardrail config check');
+      if (action !== 'check') return unknown('config action', action, ['check']);
+      return extra.length === 0 ? ok({ command: 'config_check' }) : err('config check takes no options');
+    }
+    case 'explain': {
+      const options = parseOptions(rest, ['rule_id']);
+      if (!options.ok) return options;
+      const ruleId = options.value.get('rule_id');
+      return ruleId === undefined
+        ? err('use: guardrail explain rule_id=<rule>')
+        : ok({ command: 'explain', ruleId });
+    }
+    case 'scan':
+      return parseScan(rest);
+    default:
+      return unknown('command', command, COMMANDS);
+  }
+}
+
+function parseScan(rest: readonly string[]): Result<Arguments, string> {
+  const options = parseOptions(rest, SCAN_OPTIONS);
+  if (!options.ok) return options;
+  const values = options.value;
 
   const source = values.get('source') ?? 'range';
   if (!SOURCES.includes(source)) return unknown('source', source, SOURCES);
@@ -73,5 +99,5 @@ export function parseArguments(argv: readonly string[]): Result<Arguments, strin
           ...(baseRef === undefined ? {} : { baseRef }),
           ...(headRef === undefined ? {} : { headRef }),
         };
-  return ok({ request, format: format as Arguments['format'] });
+  return ok({ command: 'scan', request, format: format as 'terminal' | 'json' });
 }

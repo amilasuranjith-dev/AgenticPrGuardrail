@@ -1,0 +1,110 @@
+version: 1
+
+review:
+  ignore_paths: ["benchmarks/fixtures/**", "benchmarks/recordings/**", "tests/fixtures/**"]
+  sensitive_paths: [".github/workflows/**", "src/core/egress/**", "src/core/secrets/**", "src/adapters/transport/**"]
+
+# A layer may always import itself.
+layers:
+  generated:
+    paths: ["src/generated/**"]
+    allow: []
+  domain:
+    paths: ["src/domain/**"]
+    allow: ["generated"]
+  ports:
+    paths: ["src/ports/**"]
+    allow: ["domain", "generated"]
+  core_diff:
+    paths: ["src/core/diff/**"]
+    allow: ["domain", "ports"]
+  core_secrets:
+    paths: ["src/core/secrets/**"]
+    allow: ["domain", "ports"]
+  core_policy:
+    paths: ["src/core/policy/**"]
+    allow: ["domain", "ports", "generated"]
+  core_languages:
+    paths: ["src/core/languages/**"]
+    allow: ["domain", "ports"]
+  core_rules:
+    paths: ["src/core/rules/**"]
+    allow: ["domain", "ports", "generated"]
+  core_analyzers:
+    paths: ["src/core/analyzers/**"]
+    allow: ["domain", "ports", "core_rules", "core_languages", "core_secrets"]
+  core_context:
+    paths: ["src/core/context/**"]
+    allow: ["domain", "ports", "core_languages"]
+  core_egress:
+    paths: ["src/core/egress/**"]
+    allow: ["domain", "ports", "core_secrets"]
+  core_review:
+    paths: ["src/core/review/**"]
+    allow: ["domain", "ports", "generated", "core_rules", "core_context", "core_egress"]
+  core_pipeline:
+    paths: ["src/core/pipeline/**"]
+    allow: ["domain", "ports", "core_diff", "core_secrets", "core_policy", "core_rules", "core_analyzers", "core_context", "core_egress", "core_review"]
+  adapter_git:
+    paths: ["src/adapters/git/**"]
+    allow: ["domain", "ports"]
+  adapter_parser:
+    paths: ["src/adapters/parser/**"]
+    allow: ["domain", "ports", "core_languages"]
+  adapter_policy_file:
+    paths: ["src/adapters/policy_file/**"]
+    allow: ["domain", "ports", "generated"]
+  adapter_transport:
+    paths: ["src/adapters/transport/**"]
+    allow: ["domain", "ports", "core_egress"]
+  adapter_providers:
+    paths: ["src/adapters/providers/**"]
+    allow: ["domain", "ports", "generated"]
+  adapter_storage:
+    paths: ["src/adapters/storage/**"]
+    allow: ["domain", "ports"]
+  adapter_github:
+    paths: ["src/adapters/github/**"]
+    allow: ["domain", "ports"]
+  adapter_reporters:
+    paths: ["src/adapters/reporters/**"]
+    allow: ["domain", "ports"]
+  adapter_telemetry:
+    paths: ["src/adapters/telemetry/**"]
+    allow: ["domain", "ports"]
+  composition:
+    paths: ["src/composition/**"]
+    deny: ["cli", "action"]
+  cli:
+    paths: ["src/cli/**"]
+    deny: ["action"]
+  action:
+    paths: ["src/action/**"]
+    deny: ["cli"]
+
+restricted_imports:
+  model_http_client:
+    packages: ["undici", "node:http", "node:https", "node:net", "node:tls"]
+    except_paths: ["src/adapters/transport/**", "tests/**"]
+    message: "Model traffic must use the transport behind the egress gate."
+  process_start:
+    packages: ["node:child_process"]
+    except_paths: ["src/adapters/git/**", "scripts/**", "tests/**"]
+    message: "Only the git adapter may start a process."
+  database:
+    packages: ["node:sqlite"]
+    except_paths: ["src/adapters/storage/**", "tests/**"]
+    message: "Use the CacheStore port."
+  tree_sitter:
+    packages: ["web-tree-sitter"]
+    except_paths: ["src/adapters/parser/**", "scripts/**", "tests/**"]
+    message: "Only the parser adapter may use Tree Sitter."
+  policy_format:
+    packages: ["yaml"]
+    except_paths: ["src/adapters/policy_file/**", "scripts/**", "tests/**"]
+    message: "Only the policy file adapter may read YAML."
+
+rules:
+  GR_ARCH_LAYER_VIOLATION:
+    mode: enforce
+    severity: high

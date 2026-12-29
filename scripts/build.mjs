@@ -5,7 +5,16 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const candidates = { cli: 'src/cli/main.ts', action: 'src/action/main.ts' };
+const candidates = {
+  cli: 'src/cli/main.ts',
+  action: 'src/action/main.ts',
+  parse_worker: 'src/adapters/parser/parse_worker.ts',
+};
+
+// yaml is published as CommonJS and needs require() inside the ESM bundle.
+const banner = {
+  js: "import { createRequire as __createRequire } from 'node:module';\nconst require = __createRequire(import.meta.url);",
+};
 
 const entryPoints = Object.fromEntries(
   Object.entries(candidates).filter(([, path]) => existsSync(new URL(path, new URL('..', import.meta.url)))),
@@ -22,5 +31,8 @@ if (Object.keys(entryPoints).length === 0) {
     platform: 'node',
     format: 'esm',
     target: 'node22',
+    banner,
   });
+  // Checks the grammar checksums and places the WASM files beside the bundle.
+  await import('./copy_grammars.mjs');
 }

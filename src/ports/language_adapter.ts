@@ -10,14 +10,26 @@ export interface LineRange {
   readonly endLine: number;
 }
 
+/*
+ * Every expression text below is normalized: literal values are replaced by a placeholder such as
+ * <str>, <sql> or <num>, so a secret can never travel inside a summary.
+ */
+
 export interface SymbolSummary extends LineRange {
   readonly name: string;
   readonly kind: 'function' | 'class' | 'method' | 'route';
   readonly decorators: readonly string[];
+  readonly parameters: readonly string[];
+  /** Base classes of a class. */
+  readonly bases: readonly string[];
 }
 
 export interface ImportSummary extends LineRange {
   readonly specifier: string;
+  /** Names taken from a Python `from x import a, b`. */
+  readonly names: readonly string[];
+  readonly typeOnly: boolean;
+  readonly reexport: boolean;
 }
 
 export interface CallSummary extends LineRange {
@@ -32,6 +44,12 @@ export interface AssignmentSummary extends LineRange {
   readonly enclosingSymbol: string | null;
 }
 
+/** A condition that may protect the code after it. */
+export interface GuardSummary extends LineRange {
+  readonly text: string;
+  readonly enclosingSymbol: string | null;
+}
+
 export interface FileSummary {
   readonly path: string;
   readonly language: string;
@@ -40,11 +58,18 @@ export interface FileSummary {
   readonly imports: readonly ImportSummary[];
   readonly calls: readonly CallSummary[];
   readonly assignments: readonly AssignmentSummary[];
+  readonly guards: readonly GuardSummary[];
 }
 
 export interface LanguageError {
   readonly kind: 'timeout' | 'parse_failed';
   readonly message: string;
+}
+
+export interface SourceParser {
+  supports(path: string): boolean;
+  summarize(file: SourceFile): Promise<Result<FileSummary, LanguageError>>;
+  close(): Promise<void>;
 }
 
 export interface LanguageAdapter {

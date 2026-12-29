@@ -17,7 +17,10 @@
     "test:arch": "vitest run tests/architecture",
     "verify": "npm run generate:check && npm run typecheck && npm run test",
     "authors:check": "node scripts/check_authors.mjs",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "grammars:copy": "node scripts/copy_grammars.mjs",
+    "grammars:check": "node scripts/copy_grammars.mjs --check",
+    "self:scan": "node dist/cli.js config check && node dist/cli.js scan source=staged"
   },
   "dependencies": {
     "@octokit/core": "7.0.8",

@@ -20,6 +20,8 @@ export interface RunReport {
   readonly notes: readonly string[];
   /** Plain reasons why some checks did not run. */
   readonly degraded: readonly string[];
+  /** A check crashed, so a run without blocking findings must still end with an error. */
+  readonly failed?: boolean;
 }
 
 export interface ReportError {

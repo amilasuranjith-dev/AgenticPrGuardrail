@@ -10,6 +10,10 @@ export interface AnalyzerInput {
   readonly files: readonly FileSummary[];
   readonly changedLines: ReadonlyMap<string, ChangedLines>;
   readonly policy: Policy;
+  /** The same files before the change. Needed to see removed guards. */
+  readonly previousFiles?: readonly FileSummary[];
+  /** Unchanged files that change the meaning of others, such as a root middleware. */
+  readonly contextFiles?: readonly FileSummary[];
 }
 
 export interface AnalyzerOutput {

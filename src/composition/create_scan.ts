@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { GitCliSource } from '../adapters/git/git_source.js';
+import { createParser } from '../adapters/parser/worker_pool.js';
+import { readPolicyDocument } from '../adapters/policy_file/yaml_reader.js';
 import { JsonReporter } from '../adapters/reporters/json.js';
 import { TerminalReporter } from '../adapters/reporters/terminal.js';
 import { runScan, type ScanError } from '../core/pipeline/scan.js';
@@ -23,9 +25,17 @@ export function createScan(options: ScanOptions): Scan {
     git: new GitCliSource(options.cwd),
     clock: { nowMs: () => Date.now() },
     newRunId: () => `run_${randomUUID()}`,
+    readPolicy: readPolicyDocument,
   };
   return {
-    run: (request) => runScan(dependencies, request),
+    async run(request) {
+      const parser = createParser();
+      try {
+        return await runScan({ ...dependencies, parser }, request);
+      } finally {
+        await parser.close();
+      }
+    },
     reporter:
       options.format === 'json' ? new JsonReporter(options.write) : new TerminalReporter(options.write),
   };

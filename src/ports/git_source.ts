@@ -20,6 +20,8 @@ export interface GitError {
 
 export interface GitSource {
   readChange(request: ChangeRequest): Promise<Result<ChangeSet, GitError>>;
+  /** Every file path stored at a commit or tree. */
+  listFiles(sha: string): Promise<Result<readonly string[], GitError>>;
   fileSize(sha: string, path: string): Promise<Result<number, GitError>>;
   /** Reads the stored content at a commit or tree, never the working copy. */
   readFile(sha: string, path: string): Promise<Result<Uint8Array, GitError>>;

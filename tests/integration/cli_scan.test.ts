@@ -20,6 +20,10 @@ beforeAll(async () => {
     platform: 'node',
     format: 'esm',
     target: 'node22',
+    // The same banner as scripts/build.mjs.
+    banner: {
+      js: "import { createRequire as __createRequire } from 'node:module';\nconst require = __createRequire(import.meta.url);",
+    },
   });
 });
 

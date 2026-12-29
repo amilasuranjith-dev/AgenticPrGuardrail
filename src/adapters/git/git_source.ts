@@ -48,6 +48,13 @@ export class GitCliSource implements GitSource {
     return ok({ baseSha, headSha, diff: diff.stdout });
   }
 
+  async listFiles(sha: string): Promise<Result<readonly string[], GitError>> {
+    if (!SHA.test(sha)) return err({ kind: 'unknown_ref', message: 'not a commit or tree hash' });
+    const output = await this.run(['ls-tree', '-r', '-z', '--name-only', '--full-tree', sha]);
+    if (output.code !== 0) return failed(output, 'cannot list the files');
+    return ok(output.stdout.toString('utf8').split('\0').filter((path) => path !== ''));
+  }
+
   async fileSize(sha: string, path: string): Promise<Result<number, GitError>> {
     if (!SHA.test(sha)) return err({ kind: 'unknown_ref', message: 'not a commit or tree hash' });
     const output = await this.run(['cat-file', '-s', `${sha}:${path}`]);
