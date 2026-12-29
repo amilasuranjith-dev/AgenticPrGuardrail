@@ -21,6 +21,7 @@ import type { Policy } from '../domain/types.js';
 import type { LLMProvider } from '../ports/llm_provider.js';
 import type { ModelTransport } from '../ports/model_transport.js';
 import type { Reporter } from '../ports/reporter.js';
+import { createCache } from './create_cache.js';
 
 export const PROVIDER_NAMES = ['none', 'anthropic', 'openai', 'gemini', 'ollama'] as const;
 export type ProviderName = (typeof PROVIDER_NAMES)[number];
@@ -42,6 +43,8 @@ export interface ReviewOptions {
   readonly env?: Readonly<Record<string, string | undefined>>;
   /** For tests with a local fake server. The environment cannot redirect a cloud provider. */
   readonly baseUrls?: Partial<Record<ModelProviderName, string>>;
+  /** Where cache problems that the user should know about go. */
+  readonly warn?: (message: string) => void;
 }
 
 export interface Review {
@@ -114,9 +117,16 @@ export function createReview(options: ReviewOptions): Review {
   return {
     async run(request) {
       const parser = createParser();
+      const handle = createCache({
+        env: options.env ?? process.env,
+        cwd: options.cwd,
+        ...(options.warn === undefined ? {} : { warn: options.warn }),
+      });
       try {
-        return await runGuardrailReview({ ...dependencies, parser }, request);
+        const cached = handle.cache === undefined ? {} : { cache: handle.cache };
+        return await runGuardrailReview({ ...dependencies, ...cached, parser }, request);
       } finally {
+        await handle.close();
         await parser.close();
       }
     },

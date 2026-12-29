@@ -15,6 +15,7 @@ import { classifyFile, DEFAULT_MAX_BYTES } from '../diff/file_classifier.js';
 import { POLICY_FILE } from '../policy/defaults.js';
 import { formatPolicyError, resolvePolicy, type ResolvedPolicy } from '../policy/resolve_policy.js';
 import { RULES } from '../rules/registry.js';
+import { finalizeFindings } from './finalize.js';
 
 export interface ScanDependencies {
   readonly git: GitSource;
@@ -320,7 +321,7 @@ export async function runScan(
     runId,
     baseSha,
     headSha,
-    findings,
+    findings: finalizeFindings(findings, policy),
     filesChanged: parsed.value.length,
     filesChecked,
     skipped,

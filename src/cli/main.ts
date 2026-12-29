@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createScan } from '../composition/create_scan.js';
 import { parseArguments } from './arguments.js';
+import { runCacheClear } from './commands/cache_clear.js';
 import type { CommandContext } from './commands/context.js';
 import { runConfigCheck } from './commands/config_check.js';
 import { runDoctor } from './commands/doctor.js';
@@ -26,6 +27,7 @@ async function main(argv: readonly string[]): Promise<number> {
     writeError: (text) => void process.stderr.write(`${text}\n`),
   };
   if (command.command === 'init') return runInit(context);
+  if (command.command === 'cache_clear') return runCacheClear(context);
   if (command.command === 'config_check') return runConfigCheck(context);
   if (command.command === 'explain') return runExplain(context, command.ruleId);
   if (command.command === 'doctor') return runDoctor(context);

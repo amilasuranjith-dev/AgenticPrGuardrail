@@ -23,6 +23,7 @@ export type Arguments =
   | { readonly command: 'doctor' }
   | { readonly command: 'init' }
   | { readonly command: 'config_check' }
+  | { readonly command: 'cache_clear' }
   | { readonly command: 'explain'; readonly ruleId: string };
 
 export const USAGE = [
@@ -33,9 +34,10 @@ export const USAGE = [
   '       guardrail init',
   '       guardrail config check',
   '       guardrail explain rule_id=<rule>',
+  '       guardrail cache clear',
 ].join('\n');
 
-const COMMANDS = ['scan', 'review', 'doctor', 'init', 'config', 'explain'];
+const COMMANDS = ['scan', 'review', 'doctor', 'init', 'config', 'explain', 'cache'];
 const SCAN_OPTIONS = ['source', 'base_ref', 'head_ref', 'format'];
 const REVIEW_OPTIONS = [...SCAN_OPTIONS, 'provider', 'max_cost_usd', 'preview_egress'];
 const PROVIDERS: readonly ProviderChoice[] = ['none', 'anthropic', 'openai', 'gemini', 'ollama'];
@@ -79,6 +81,12 @@ export function parseArguments(argv: readonly string[]): Result<Arguments, strin
       if (action === undefined) return err('use: guardrail config check');
       if (action !== 'check') return unknown('config action', action, ['check']);
       return extra.length === 0 ? ok({ command: 'config_check' }) : err('config check takes no options');
+    }
+    case 'cache': {
+      const [action, ...extra] = rest;
+      if (action === undefined) return err('use: guardrail cache clear');
+      if (action !== 'clear') return unknown('cache action', action, ['clear']);
+      return extra.length === 0 ? ok({ command: 'cache_clear' }) : err('cache clear takes no options');
     }
     case 'explain': {
       const options = parseOptions(rest, ['rule_id']);

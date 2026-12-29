@@ -1,9 +1,11 @@
+import { calibrate, confidenceBand } from '../../domain/calibration.js';
 import { computeFingerprint, findingId } from '../../domain/fingerprint.js';
 import { matchesAny } from '../../domain/glob.js';
 import { usdToMicro, type ModelPrice } from '../../domain/money.js';
 import { err, ok, type Result } from '../../domain/result.js';
 import type { Candidate, Finding, MicroUsd, Policy } from '../../domain/types.js';
 import type { ChangedLines as AnalyzerLines } from '../../ports/analyzer.js';
+import type { CacheStore } from '../../ports/cache_store.js';
 import type { ChangeRequest, GitSource } from '../../ports/git_source.js';
 import type { FileSummary } from '../../ports/language_adapter.js';
 import type { LLMProvider } from '../../ports/llm_provider.js';
@@ -20,7 +22,9 @@ import { BudgetController } from '../review/budget_controller.js';
 import { buildUserMessage, newBoundary, PROMPT_VERSION } from '../review/prompt.js';
 import { groupCandidates, MAX_CANDIDATES_PER_SESSION, MAX_SESSIONS, runReview } from '../review/scheduler.js';
 import { buildDraft, notVerified, type CandidateOutcome } from '../review/session.js';
+import { readVerdict, verdictCacheKey, writeVerdict } from '../review/verdict_cache.js';
 import { RULES } from '../rules/registry.js';
+import { finalizeFindings } from './finalize.js';
 import { loadPolicy, runScan, type ScanDependencies, type ScanError } from './scan.js';
 
 const MAX_CONTEXT_FILES = 300;
@@ -44,6 +48,8 @@ export type ConnectModel = (
 export interface ReviewDependencies extends ScanDependencies {
   readonly redactor: Redactor;
   readonly connectModel: ConnectModel;
+  /** Left out when caching is off. */
+  readonly cache?: { readonly store: CacheStore; readonly repoId: string };
 }
 
 export interface ReviewRequest {
@@ -71,6 +77,8 @@ interface Material {
   readonly pack: PackMaterial;
   readonly changed: ReadonlyMap<string, ReadonlySet<number>>;
   readonly candidates: readonly Candidate[];
+  /** Candidates that more than one analyzer found. */
+  readonly corroborated: ReadonlySet<string>;
 }
 
 interface Stage {
@@ -189,10 +197,11 @@ async function collectMaterial(
 
   const input = { files: head, changedLines, policy, previousFiles: previous, contextFiles: context };
   const signal = new AbortController().signal;
-  const found = [
-    ...(await sinkAnalyzer.analyze(input, signal)).candidates,
-    ...(await missingControlAnalyzer.analyze(input, signal)).candidates,
-  ];
+  const bySink = (await sinkAnalyzer.analyze(input, signal)).candidates;
+  const byControl = (await missingControlAnalyzer.analyze(input, signal)).candidates;
+  const sinkIds = new Set(bySink.map((candidate) => candidate.candidate_id));
+  const corroborated = new Set(byControl.map((candidate) => candidate.candidate_id).filter((id) => sinkIds.has(id)));
+  const found = [...bySink, ...byControl];
   const candidates = [...new Map(found.map((candidate) => [candidate.candidate_id, candidate])).values()].sort(
     (a, b) => b.rank_score - a.rank_score,
   );
@@ -202,8 +211,12 @@ async function collectMaterial(
     pack: { commitSha: headSha, files: texts, summaries, guardNames },
     changed: new Map([...changedLines].map(([path, lines]) => [path, new Set(lines.added)])),
     candidates,
+    corroborated,
   });
 }
+
+const ownPack = (candidate: Candidate, material: Material) =>
+  buildPack(candidate, material.pack, new AnchorBook(material.changed));
 
 /** Shows the first request of each session, exactly as it would be sent. */
 function preview(model: ReviewModel, material: Material, maxSessions: number): Pick<Stage, 'previews' | 'degraded'> {
@@ -242,6 +255,7 @@ async function askModel(
   policy: Policy,
   runId: string,
   material: Material,
+  at: { readonly headSha: string; readonly policyHash: string },
 ): Promise<Stage> {
   const { candidates } = material;
   const idle = { previews: [], notes: [], degraded: [], costMicroUsd: 0, modelUsed: false, modelAlias: null };
@@ -275,9 +289,44 @@ async function askModel(
     };
   }
 
-  if (!model.price.ok) return unavailable(model.price.error.message);
+  const { cache } = dependencies;
+  const keys = new Map<string, { readonly repoId: string; readonly cacheKey: string }>();
+  const reused = new Map<string, CandidateOutcome>();
+  if (cache !== undefined) {
+    for (const candidate of candidates) {
+      const key = {
+        repoId: cache.repoId,
+        cacheKey: verdictCacheKey({
+          candidate,
+          pack: ownPack(candidate, material),
+          provider: model.provider.describe().name,
+          modelId: model.modelId,
+          promptVersion: PROMPT_VERSION,
+          ruleVersion: RULES.get(candidate.rule_id)?.prior_version ?? '',
+          analyzerVersion: SINK_ANALYZER_VERSION,
+          policyHash: at.policyHash,
+        }),
+      };
+      keys.set(candidate.candidate_id, key);
+      const hit = await readVerdict(cache.store, key, candidate.candidate_id, at.headSha);
+      if (hit !== null) reused.set(candidate.candidate_id, hit);
+    }
+  }
+  const open = candidates.filter((candidate) => !reused.has(candidate.candidate_id));
+  const reuseNotes = reused.size === 0 ? [] : [`${reused.size} verdict(s) came from the cache.`];
+  const reusedAlias = reused.size === 0 ? null : model.modelAlias;
+  if (open.length === 0) return { ...idle, outcomes: reused, notes: reuseNotes, modelAlias: reusedAlias };
+  const stopped = (reason: string): Stage => ({
+    ...idle,
+    outcomes: new Map([...skipped(open, reason), ...reused]),
+    notes: reuseNotes,
+    degraded: [reason],
+    modelAlias: reusedAlias,
+  });
+
+  if (!model.price.ok) return stopped(model.price.error.message);
   const usd = usdToMicro(policy.budget?.max_cost_usd ?? 0.15);
-  if (!usd.ok) return unavailable(usd.error.message);
+  if (!usd.ok) return stopped(usd.error.message);
   const budget = new BudgetController(
     {
       maxCostMicroUsd: request.maxCostMicroUsd ?? usd.value,
@@ -289,7 +338,7 @@ async function askModel(
 
   const signal = new AbortController().signal;
   const healthy = await model.provider.health(signal);
-  if (!healthy.ok) return unavailable(`The model is not available: ${healthy.error.message}`);
+  if (!healthy.ok) return stopped(`The model is not available: ${healthy.error.message}`);
 
   let calls = 0;
   const { provider } = model;
@@ -313,9 +362,16 @@ async function askModel(
       redactor: dependencies.redactor,
       modelId: model.modelId,
     },
-    { candidates, material: material.pack, changed: material.changed, maxSessions },
+    { candidates: open, material: material.pack, changed: material.changed, maxSessions },
     signal,
   );
+  // After a budget step the model saw less than the key describes, so nothing is kept.
+  if (cache !== undefined && scheduled.downgrades.length === 0) {
+    for (const [id, outcome] of scheduled.outcomes) {
+      const key = keys.get(id);
+      if (key !== undefined) await writeVerdict(cache.store, key, outcome, at.headSha, dependencies.clock.nowMs());
+    }
+  }
   const costMicroUsd = budget.spentMicroUsd();
   const failures = new Set(
     scheduled.failures.map(
@@ -325,9 +381,10 @@ async function askModel(
   if (budget.stopped()) failures.add('The budget was used up before every candidate was checked.');
 
   return {
-    outcomes: scheduled.outcomes,
+    outcomes: new Map([...scheduled.outcomes, ...reused]),
     previews: [],
     notes: [
+      ...reuseNotes,
       `Model ${model.modelAlias}: ${scheduled.sessions} session(s), ${calls} call(s), cost $${(costMicroUsd / 1_000_000).toFixed(4)}.`,
       ...(scheduled.downgrades.length === 0 ? [] : [`Budget steps: ${scheduled.downgrades.join(', ')}.`]),
     ],
@@ -359,11 +416,20 @@ function toFinding(
   policy: Policy,
   run: Finding['run'],
   nowMs: number,
+  material: Material,
 ): Finding | null {
   const rule = RULES.get(candidate.rule_id);
   if (rule === undefined) return null;
   const { verdict, checked } = outcome;
-  const confidence = verdict === 'confirmed' ? 0.85 : verdict === 'refuted' ? 0.2 : candidate.prior;
+  const confidence = calibrate({
+    prior: candidate.prior,
+    verdict,
+    fullPath: candidate.source !== null,
+    secondAnalyzer: material.corroborated.has(candidate.candidate_id),
+    cutContext: checked !== null && ownPack(candidate, material).omitted.length > 0,
+    // Analyzers lower the prior of a rule only when they meet a guard they cannot judge.
+    openGuard: candidate.prior < rule.prior - 1e-9,
+  });
   const enforced = (policy.rules?.[candidate.rule_id]?.mode ?? rule.default_mode) === 'enforce';
   const fingerprint = fingerprintOf(candidate);
   const { sink, location } = candidate;
@@ -388,7 +454,7 @@ function toFinding(
     cwe: [...rule.cwe],
     severity: policy.rules?.[candidate.rule_id]?.severity ?? rule.default_severity,
     confidence,
-    confidence_band: confidence >= 0.8 ? 'high' : confidence >= 0.6 ? 'medium' : 'low',
+    confidence_band: confidenceBand(confidence),
     origin: checked === null ? 'deterministic' : 'hybrid',
     analyzers: [
       { name: 'ast_analyzer', version: SINK_ANALYZER_VERSION },
@@ -449,12 +515,16 @@ export async function runGuardrailReview(
   const deterministic = scanned.value;
 
   let failOnDegraded = false;
+  let gatePolicy: Policy | null = null;
   const done = (stage: Stage, findings: readonly Finding[]): Result<ReviewResult, ScanError> => {
     const degraded = [...deterministic.degraded, ...stage.degraded];
     return ok({
       report: {
         ...deterministic,
-        findings: [...deterministic.findings, ...findings],
+        findings:
+          gatePolicy === null
+            ? deterministic.findings
+            : finalizeFindings([...deterministic.findings, ...findings], gatePolicy),
         durationMs: clock.nowMs() - startedAt,
         modelUsed: stage.modelUsed,
         notes: [...deterministic.notes, ...stage.notes],
@@ -489,6 +559,7 @@ export async function runGuardrailReview(
     const head = await loadPolicy(shared, headSha, new Set(headFiles.value));
     if (!head.ok) return head;
     const policy = head.value.policy;
+    gatePolicy = policy;
     failOnDegraded = policy.review?.fail_on_degraded === true;
 
     // Consent to send code, the provider, and the budget come from the base, so a change cannot grant them.
@@ -507,7 +578,10 @@ export async function runGuardrailReview(
 
     const material = await collectMaterial(shared, parsed.value, { baseSha, headSha }, policy, neverSend);
     if (!material.ok) return broken(`The model review was skipped: ${material.error.message}`);
-    const stage = await askModel(shared, request, trusted, deterministic.runId, material.value);
+    const stage = await askModel(shared, request, trusted, deterministic.runId, material.value, {
+      headSha,
+      policyHash: head.value.hash,
+    });
 
     const run: Finding['run'] = {
       run_id: deterministic.runId,
@@ -519,7 +593,7 @@ export async function runGuardrailReview(
     };
     const findings = material.value.candidates.flatMap((candidate) => {
       const outcome = stage.outcomes.get(candidate.candidate_id) ?? notVerified(candidate.candidate_id, 'Not checked.');
-      return toFinding(candidate, outcome, policy, run, clock.nowMs()) ?? [];
+      return toFinding(candidate, outcome, policy, run, clock.nowMs(), material.value) ?? [];
     });
     return done(stage, findings);
   } catch (error) {

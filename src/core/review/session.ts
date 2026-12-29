@@ -44,6 +44,8 @@ export interface CandidateOutcome {
   readonly verdict: 'confirmed' | 'refuted' | 'uncertain' | 'not_verified';
   readonly reason: string;
   readonly checked: CheckedVerdict | null;
+  /** Its session read code that was not in the first request. */
+  readonly usedTools?: boolean;
 }
 
 export interface SessionResult {

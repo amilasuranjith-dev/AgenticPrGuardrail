@@ -15,6 +15,7 @@ export async function runReviewCommand(context: CommandContext, command: ReviewC
     cwd: context.cwd,
     format: command.format,
     write: (text) => context.write(text),
+    warn: (message) => context.writeError(`guardrail: ${message}`),
     ...(command.provider === undefined ? {} : { provider: command.provider }),
   });
   const result = await review.run({

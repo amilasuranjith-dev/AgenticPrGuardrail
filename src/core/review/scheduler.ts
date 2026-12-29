@@ -86,7 +86,9 @@ export async function runReview(
         const result = await runSession(dependencies, items, book, `s${sessions}`, signal);
         toolCalls += result.toolCalls;
         if (result.failure !== null) failures.push(result.failure);
-        for (const outcome of result.outcomes) outcomes.set(outcome.candidateId, outcome);
+        for (const outcome of result.outcomes) {
+          outcomes.set(outcome.candidateId, result.toolCalls > 0 ? { ...outcome, usedTools: true } : outcome);
+        }
       } catch {
         failures.push({ kind: 'unknown', message: 'a review session stopped with an error' });
         skip(chosen, 'The review session stopped with an error.');
