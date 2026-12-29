@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agentic-pr-guardrail:suppression",
+  "title": "SuppressionFile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "suppressions"],
+  "properties": {
+    "version": { "const": 1 },
+    "suppressions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fingerprint", "reason", "actor", "created_at_ms"],
+        "properties": {
+          "fingerprint": { "type": "string", "pattern": "^[0123456789abcdef]{64}$" },
+          "reason": { "enum": ["false_positive", "accepted_risk", "test_code", "fix_planned"] },
+          "comment": { "type": "string", "maxLength": 500 },
+          "actor": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "created_at_ms": { "type": "integer", "minimum": 0 },
+          "expires_at_ms": { "type": ["integer", "null"], "minimum": 0 }
+        },
+        "if": { "properties": { "reason": { "enum": ["accepted_risk", "fix_planned"] } } },
+        "then": {
+          "required": ["expires_at_ms"],
+          "properties": { "expires_at_ms": { "type": "integer" } }
+        }
+      }
+    }
+  }
+}

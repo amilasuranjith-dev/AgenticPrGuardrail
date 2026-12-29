@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agentic-pr-guardrail:finding",
+  "title": "Finding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "finding_id", "fingerprint", "rule_id", "title", "category", "cwe",
+    "severity", "confidence", "confidence_band", "origin", "analyzers", "verdict",
+    "disposition", "status", "location", "evidence", "message", "remediation",
+    "suppression", "run", "created_at_ms"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "finding_id": { "type": "string", "pattern": "^F[0123456789abcdef]{16}$" },
+    "fingerprint": { "type": "string", "pattern": "^[0123456789abcdef]{64}$" },
+    "rule_id": { "type": "string", "pattern": "^GR_\\w{3,60}$" },
+    "title": { "type": "string", "minLength": 10, "maxLength": 120 },
+    "category": {
+      "enum": [
+        "secret", "sql_injection", "command_injection", "ssrf", "path_traversal", "xss",
+        "unsafe_code_execution", "authorization", "authentication", "idor", "mass_assignment",
+        "race_condition", "architecture_boundary", "restricted_import", "policy_change", "syntax"
+      ]
+    },
+    "cwe": {
+      "type": "array",
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^CWE\\d{1,5}$" }
+    },
+    "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "confidence_band": { "enum": ["high", "medium", "low"] },
+    "origin": { "enum": ["deterministic", "hybrid", "llm_only"] },
+    "analyzers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version"],
+        "properties": {
+          "name": {
+            "enum": ["secret_scanner", "ast_analyzer", "architecture_engine", "policy_engine", "llm_verifier", "llm_discovery"]
+          },
+          "version": { "type": "string", "maxLength": 40 }
+        }
+      }
+    },
+    "verdict": { "enum": ["confirmed", "refuted", "uncertain", "not_verified", "not_required"] },
+    "disposition": { "enum": ["blocking", "advisory", "suppressed"] },
+    "status": { "enum": ["open", "accepted", "dismissed", "fixed"] },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "start_line", "end_line", "side", "symbol", "in_diff"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "side": { "enum": ["RIGHT", "LEFT"] },
+        "symbol": { "type": ["string", "null"], "maxLength": 300 },
+        "in_diff": { "type": "boolean" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "path", "start_line", "end_line", "commit_sha", "snippet"],
+        "properties": {
+          "role": { "enum": ["source", "propagation", "sink", "missing_control", "guard", "boundary", "context"] },
+          "path": { "type": "string", "maxLength": 1024 },
+          "start_line": { "type": "integer", "minimum": 1 },
+          "end_line": { "type": "integer", "minimum": 1 },
+          "commit_sha": { "type": "string", "pattern": "^[0123456789abcdef]{40,64}$" },
+          "snippet": { "type": "string", "maxLength": 600 },
+          "note": { "type": "string", "maxLength": 300 }
+        }
+      }
+    },
+    "message": { "type": "string", "minLength": 20, "maxLength": 1000 },
+    "remediation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "example_before", "example_after", "auto_applicable"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "example_before": { "type": ["string", "null"], "maxLength": 1200 },
+        "example_after": { "type": ["string", "null"], "maxLength": 1200 },
+        "auto_applicable": { "const": false }
+      }
+    },
+    "suppression": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["reason", "actor", "expires_at_ms"],
+      "properties": {
+        "reason": { "enum": ["false_positive", "accepted_risk", "test_code", "fix_planned"] },
+        "comment": { "type": "string", "maxLength": 500 },
+        "actor": { "type": "string", "maxLength": 100 },
+        "expires_at_ms": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run_id", "base_sha", "head_sha", "policy_hash", "model_alias", "prompt_version"],
+      "properties": {
+        "run_id": { "type": "string", "maxLength": 64 },
+        "base_sha": { "type": "string", "pattern": "^[0123456789abcdef]{40,64}$" },
+        "head_sha": { "type": "string", "pattern": "^[0123456789abcdef]{40,64}$" },
+        "policy_hash": { "type": "string", "pattern": "^[0123456789abcdef]{64}$" },
+        "model_alias": { "type": ["string", "null"], "maxLength": 80 },
+        "prompt_version": { "type": ["string", "null"], "maxLength": 40 }
+      }
+    },
+    "created_at_ms": { "type": "integer", "minimum": 0 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "origin": { "const": "llm_only" } } },
+      "then": { "properties": { "disposition": { "enum": ["advisory", "suppressed"] } } }
+    },
+    {
+      "if": { "properties": { "verdict": { "enum": ["refuted", "uncertain", "not_verified"] } } },
+      "then": { "properties": { "disposition": { "enum": ["advisory", "suppressed"] } } }
+    }
+  ]
+}

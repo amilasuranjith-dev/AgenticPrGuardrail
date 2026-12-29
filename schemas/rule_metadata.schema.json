@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agentic-pr-guardrail:rule-metadata",
+  "title": "RuleMetadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rule_id", "category", "default_severity", "default_mode", "cwe", "languages", "frameworks",
+    "path", "prior", "sample_count", "prior_version", "hypothesis_template", "prompt_fragment_id",
+    "title", "message", "remediation", "lesson", "fixture_ids"
+  ],
+  "properties": {
+    "rule_id": { "type": "string", "pattern": "^GR_\\w{3,60}$" },
+    "category": {
+      "enum": [
+        "secret", "sql_injection", "command_injection", "ssrf", "path_traversal", "xss",
+        "unsafe_code_execution", "authorization", "authentication", "idor", "mass_assignment",
+        "race_condition", "architecture_boundary", "restricted_import", "policy_change", "syntax"
+      ]
+    },
+    "default_severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+    "default_mode": { "enum": ["off", "advisory", "enforce"] },
+    "cwe": {
+      "type": "array",
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^CWE\\d{1,5}$" }
+    },
+    "languages": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+    "frameworks": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+    "path": { "enum": ["proven", "needs_verification"] },
+    "prior": { "type": "number", "minimum": 0, "maximum": 1 },
+    "sample_count": { "type": "integer", "minimum": 0 },
+    "prior_version": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "hypothesis_template": { "type": ["string", "null"], "maxLength": 300 },
+    "prompt_fragment_id": { "type": ["string", "null"], "maxLength": 80 },
+    "title": { "type": "string", "minLength": 10, "maxLength": 120 },
+    "message": { "type": "string", "minLength": 20, "maxLength": 1000 },
+    "remediation": { "type": "string", "minLength": 10, "maxLength": 500 },
+    "lesson": { "type": "string", "minLength": 20, "maxLength": 4000 },
+    "fixture_ids": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["buggy", "clean"],
+      "properties": {
+        "buggy": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 80 } },
+        "clean": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 80 } }
+      }
+    }
+  }
+}

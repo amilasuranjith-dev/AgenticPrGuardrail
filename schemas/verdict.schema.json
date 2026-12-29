@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agentic-pr-guardrail:verdict",
+  "title": "Verdict",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["candidate_id", "verdict", "reason", "evidence", "checked_locations", "remediation_summary"],
+  "properties": {
+    "candidate_id": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "verdict": { "enum": ["confirmed", "refuted", "uncertain"] },
+    "reason": { "type": "string", "minLength": 20, "maxLength": 600 },
+    "attack_scenario": { "type": "string", "maxLength": 400 },
+    "evidence": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["anchor_id", "role", "quote"],
+        "properties": {
+          "anchor_id": { "type": "string", "pattern": "^[LC]\\d{4,6}$" },
+          "role": { "enum": ["source", "propagation", "sink", "missing_control", "guard", "context"] },
+          "quote": { "type": "string", "minLength": 3, "maxLength": 300 }
+        }
+      }
+    },
+    "checked_locations": {
+      "type": "array",
+      "maxItems": 12,
+      "items": { "type": "string", "maxLength": 300 }
+    },
+    "remediation_summary": { "type": "string", "maxLength": 500 },
+    "example_after": { "type": "string", "maxLength": 1200 }
+  }
+}

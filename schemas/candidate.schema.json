@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agentic-pr-guardrail:candidate",
+  "title": "Candidate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["candidate_id", "rule_id", "category", "location", "source", "sink", "hypothesis", "prior", "rank_score"],
+  "properties": {
+    "candidate_id": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "rule_id": { "type": "string", "pattern": "^GR_\\w{3,60}$" },
+    "category": {
+      "enum": [
+        "secret", "sql_injection", "command_injection", "ssrf", "path_traversal", "xss",
+        "unsafe_code_execution", "authorization", "authentication", "idor", "mass_assignment",
+        "race_condition", "architecture_boundary", "restricted_import", "policy_change", "syntax"
+      ]
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "start_line", "end_line", "side", "symbol", "in_diff"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "side": { "enum": ["RIGHT", "LEFT"] },
+        "symbol": { "type": ["string", "null"], "maxLength": 300 },
+        "in_diff": { "type": "boolean" }
+      }
+    },
+    "source": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["path", "start_line", "end_line", "text"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "text": { "type": "string", "maxLength": 600 }
+      }
+    },
+    "sink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "start_line", "end_line", "text"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "text": { "type": "string", "maxLength": 600 }
+      }
+    },
+    "hypothesis": { "type": "string", "minLength": 10, "maxLength": 300 },
+    "prior": { "type": "number", "minimum": 0, "maximum": 1 },
+    "rank_score": { "type": "number", "minimum": 0 }
+  }
+}

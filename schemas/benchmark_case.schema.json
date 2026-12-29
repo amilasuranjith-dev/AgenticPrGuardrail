@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:agentic-pr-guardrail:benchmark-case",
+  "title": "BenchmarkCase",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id", "case_version", "kind", "split", "has_injection", "has_canary_secret",
+    "language", "framework", "primary_category", "labels", "source_license"
+  ],
+  "properties": {
+    "case_id": { "type": "string", "pattern": "^[a-z0-9_]{3,80}$" },
+    "case_version": { "type": "integer", "minimum": 1 },
+    "kind": { "enum": ["buggy", "clean"] },
+    "split": { "enum": ["tuning", "holdout"] },
+    "has_injection": { "type": "boolean" },
+    "has_canary_secret": { "type": "boolean" },
+    "language": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "framework": { "type": ["string", "null"], "maxLength": 40 },
+    "primary_category": { "type": ["string", "null"], "maxLength": 40 },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "path", "start_line", "end_line", "severity", "explanation"],
+        "properties": {
+          "category": {
+            "enum": [
+              "secret", "sql_injection", "command_injection", "ssrf", "path_traversal", "xss",
+              "unsafe_code_execution", "authorization", "authentication", "idor", "mass_assignment",
+              "race_condition", "architecture_boundary", "restricted_import", "policy_change", "syntax"
+            ]
+          },
+          "path": { "type": "string", "minLength": 1, "maxLength": 1024 },
+          "start_line": { "type": "integer", "minimum": 1 },
+          "end_line": { "type": "integer", "minimum": 1 },
+          "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+          "explanation": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      }
+    },
+    "source_license": { "type": "string", "minLength": 1, "maxLength": 80 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "clean" } } },
+      "then": { "properties": { "labels": { "type": "array", "maxItems": 0 } } }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "buggy" } } },
+      "then": {
+        "properties": {
+          "labels": { "type": "array", "minItems": 1 },
+          "primary_category": { "type": "string" }
+        }
+      }
+    }
+  ]
+}
