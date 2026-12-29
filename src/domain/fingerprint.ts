@@ -43,6 +43,24 @@ export interface RenameFingerprints {
   readonly previous: string;
 }
 
+export type Fingerprinter = (input: FingerprintInput) => string;
+
+/**
+ * Works like `computeFingerprint`, and for a renamed file also notes in `previous`
+ * which fingerprint the same finding had under the old path.
+ */
+export function renameAwareFingerprinter(
+  previousPaths: ReadonlyMap<string, string>,
+  previous: Map<string, string>,
+): Fingerprinter {
+  return (input) => {
+    const current = computeFingerprint(input);
+    const oldPath = previousPaths.get(input.path);
+    if (oldPath !== undefined) previous.set(current, computeFingerprint({ ...input, path: oldPath }));
+    return current;
+  };
+}
+
 export function computeRenameFingerprints(
   input: FingerprintInput,
   previousPath: string,

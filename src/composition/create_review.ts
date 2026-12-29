@@ -6,13 +6,18 @@ import { createAnthropicProvider } from '../adapters/providers/anthropic.js';
 import { createGeminiProvider } from '../adapters/providers/gemini.js';
 import { createOllamaProvider, OLLAMA_DEFAULT_URL } from '../adapters/providers/ollama.js';
 import { createOpenAiProvider } from '../adapters/providers/openai.js';
-import { JsonReporter } from '../adapters/reporters/json.js';
-import { TerminalReporter } from '../adapters/reporters/terminal.js';
+import { createReporter, type ReportFormat } from './create_reporter.js';
 import { probeLoopback } from '../adapters/transport/loopback.js';
 import { createModelTransport } from '../adapters/transport/model_transport.js';
 import { EgressGate } from '../core/egress/gate.js';
 import { ReceiptAuthority } from '../core/egress/receipt.js';
-import { runGuardrailReview, type ConnectModel, type ReviewRequest, type ReviewResult } from '../core/pipeline/review.js';
+import {
+  runGuardrailReview,
+  type ConnectModel,
+  type ReviewDependencies,
+  type ReviewRequest,
+  type ReviewResult,
+} from '../core/pipeline/review.js';
 import type { ScanError } from '../core/pipeline/scan.js';
 import { SecretRedactor } from '../core/secrets/redactor.js';
 import { priceFor } from '../domain/money.js';
@@ -36,10 +41,17 @@ export const API_KEY_VARIABLES = {
 
 export interface ReviewOptions {
   readonly cwd: string;
-  readonly format: 'terminal' | 'json';
+  readonly format: ReportFormat;
   readonly write: (text: string) => void;
+  readonly output?: string;
   /** Replaces `llm.provider` from the policy. */
   readonly provider?: ProviderName;
+  /** Replaces `llm.model` from the policy. */
+  readonly model?: string;
+  /** Policy and suppressions from a trusted place. See `ScanDependencies.trusted`. */
+  readonly trusted?: ReviewDependencies['trusted'];
+  /** False for a change that is not trusted: no model is called and no verdict is read or kept. */
+  readonly allowModel?: boolean;
   readonly env?: Readonly<Record<string, string | undefined>>;
   /** For tests with a local fake server. The environment cannot redirect a cloud provider. */
   readonly baseUrls?: Partial<Record<ModelProviderName, string>>;
@@ -81,8 +93,8 @@ function connector(options: ReviewOptions, clock: { nowMs(): number }): ConnectM
   const env = options.env ?? process.env;
   return (policy: Policy, runId: string) => {
     const name = options.provider ?? policy.llm?.provider ?? 'none';
-    if (name === 'none') return ok(null);
-    const alias = policy.llm?.model;
+    if (name === 'none' || options.allowModel === false) return ok(null);
+    const alias = options.model ?? policy.llm?.model;
     if (alias === undefined) return err({ message: 'no model is set: add llm.model to the policy' });
 
     const card = policy.llm?.models;
@@ -113,24 +125,27 @@ export function createReview(options: ReviewOptions): Review {
     readPolicy: readPolicyDocument,
     redactor: new SecretRedactor(),
     connectModel: connector(options, clock),
+    ...(options.trusted === undefined ? {} : { trusted: options.trusted }),
   };
   return {
     async run(request) {
       const parser = createParser();
-      const handle = createCache({
-        env: options.env ?? process.env,
-        cwd: options.cwd,
-        ...(options.warn === undefined ? {} : { warn: options.warn }),
-      });
+      const handle =
+        options.allowModel === false
+          ? null
+          : createCache({
+              env: options.env ?? process.env,
+              cwd: options.cwd,
+              ...(options.warn === undefined ? {} : { warn: options.warn }),
+            });
       try {
-        const cached = handle.cache === undefined ? {} : { cache: handle.cache };
+        const cached = handle?.cache === undefined ? {} : { cache: handle.cache };
         return await runGuardrailReview({ ...dependencies, ...cached, parser }, request);
       } finally {
-        await handle.close();
+        await handle?.close();
         await parser.close();
       }
     },
-    reporter:
-      options.format === 'json' ? new JsonReporter(options.write) : new TerminalReporter(options.write),
+    reporter: createReporter(options),
   };
 }

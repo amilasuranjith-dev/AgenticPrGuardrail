@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { GitCliSource } from '../adapters/git/git_source.js';
 import { createParser } from '../adapters/parser/worker_pool.js';
 import { readPolicyDocument } from '../adapters/policy_file/yaml_reader.js';
-import { JsonReporter } from '../adapters/reporters/json.js';
-import { TerminalReporter } from '../adapters/reporters/terminal.js';
+import { createReporter, type ReportFormat } from './create_reporter.js';
 import { runScan, type ScanError } from '../core/pipeline/scan.js';
 import type { Result } from '../domain/result.js';
 import type { ChangeRequest } from '../ports/git_source.js';
@@ -11,8 +10,9 @@ import type { Reporter, RunReport } from '../ports/reporter.js';
 
 export interface ScanOptions {
   readonly cwd: string;
-  readonly format: 'terminal' | 'json';
+  readonly format: ReportFormat;
   readonly write: (text: string) => void;
+  readonly output?: string;
 }
 
 export interface Scan {
@@ -36,7 +36,6 @@ export function createScan(options: ScanOptions): Scan {
         await parser.close();
       }
     },
-    reporter:
-      options.format === 'json' ? new JsonReporter(options.write) : new TerminalReporter(options.write),
+    reporter: createReporter(options),
   };
 }

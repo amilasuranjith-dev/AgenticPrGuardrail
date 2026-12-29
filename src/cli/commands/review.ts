@@ -15,6 +15,7 @@ export async function runReviewCommand(context: CommandContext, command: ReviewC
     cwd: context.cwd,
     format: command.format,
     write: (text) => context.write(text),
+    ...(command.output === undefined ? {} : { output: command.output }),
     warn: (message) => context.writeError(`guardrail: ${message}`),
     ...(command.provider === undefined ? {} : { provider: command.provider }),
   });
@@ -31,8 +32,8 @@ export async function runReviewCommand(context: CommandContext, command: ReviewC
   // With format=json, standard output stays one JSON document.
   result.value.previews.forEach((preview, index) => {
     const text = `Request ${index + 1}: POST ${preview.url} (${preview.bytes} bytes, not sent)\n${printable(preview.payload)}\n`;
-    if (command.format === 'json') context.writeError(text);
-    else context.write(`${text}\n`);
+    if (command.format === 'terminal') context.write(`${text}\n`);
+    else context.writeError(text);
   });
 
   return reportRun(context, review.reporter, result.value.report);

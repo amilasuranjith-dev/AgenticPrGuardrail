@@ -37,6 +37,7 @@ async function main(argv: readonly string[]): Promise<number> {
     cwd: context.cwd,
     format: command.format,
     write: (text) => process.stdout.write(text),
+    ...(command.output === undefined ? {} : { output: command.output }),
   });
   const result = await scan.run(command.request);
   if (!result.ok) return fail(result.error.message);

@@ -1,9 +1,9 @@
 import { calibrate, confidenceBand } from '../../domain/calibration.js';
-import { computeFingerprint, findingId } from '../../domain/fingerprint.js';
+import { computeFingerprint, findingId, renameAwareFingerprinter, type Fingerprinter } from '../../domain/fingerprint.js';
 import { matchesAny } from '../../domain/glob.js';
 import { usdToMicro, type ModelPrice } from '../../domain/money.js';
 import { err, ok, type Result } from '../../domain/result.js';
-import type { Candidate, Finding, MicroUsd, Policy } from '../../domain/types.js';
+import type { Candidate, Finding, MicroUsd, Policy, Suppression } from '../../domain/types.js';
 import type { ChangedLines as AnalyzerLines } from '../../ports/analyzer.js';
 import type { CacheStore } from '../../ports/cache_store.js';
 import type { ChangeRequest, GitSource } from '../../ports/git_source.js';
@@ -25,7 +25,7 @@ import { buildDraft, notVerified, type CandidateOutcome } from '../review/sessio
 import { readVerdict, verdictCacheKey, writeVerdict } from '../review/verdict_cache.js';
 import { RULES } from '../rules/registry.js';
 import { finalizeFindings } from './finalize.js';
-import { loadPolicy, runScan, type ScanDependencies, type ScanError } from './scan.js';
+import { loadPolicy, loadSuppressions, runScan,type ScanDependencies, type ScanError } from './scan.js';
 
 const MAX_CONTEXT_FILES = 300;
 const MAX_CHANGED_FILES = 200;
@@ -395,7 +395,7 @@ async function askModel(
   };
 }
 
-function fingerprintOf(candidate: Candidate): string {
+function fingerprintOf(candidate: Candidate, record: Fingerprinter): string {
   const base = {
     ruleId: candidate.rule_id,
     path: candidate.location.path,
@@ -404,9 +404,9 @@ function fingerprintOf(candidate: Candidate): string {
   };
   for (let occurrence = 1; occurrence <= 20; occurrence++) {
     const fingerprint = computeFingerprint({ ...base, occurrence });
-    if (candidate.candidate_id === `C${fingerprint.slice(0, 16)}`) return fingerprint;
+    if (candidate.candidate_id === `C${fingerprint.slice(0, 16)}`) return record({ ...base, occurrence });
   }
-  return computeFingerprint({ ...base, normalizedSink: candidate.candidate_id, occurrence: 1 });
+  return record({ ...base, normalizedSink: candidate.candidate_id, occurrence: 1 });
 }
 
 /** The model decides nothing about blocking: that comes from the rule mode in the policy. */
@@ -417,6 +417,7 @@ function toFinding(
   run: Finding['run'],
   nowMs: number,
   material: Material,
+  record: Fingerprinter,
 ): Finding | null {
   const rule = RULES.get(candidate.rule_id);
   if (rule === undefined) return null;
@@ -431,7 +432,7 @@ function toFinding(
     openGuard: candidate.prior < rule.prior - 1e-9,
   });
   const enforced = (policy.rules?.[candidate.rule_id]?.mode ?? rule.default_mode) === 'enforce';
-  const fingerprint = fingerprintOf(candidate);
+  const fingerprint = fingerprintOf(candidate, record);
   const { sink, location } = candidate;
 
   const grounded = (checked?.evidence ?? []).slice(0, 8).map(({ anchor, role }) => ({
@@ -516,6 +517,8 @@ export async function runGuardrailReview(
 
   let failOnDegraded = false;
   let gatePolicy: Policy | null = null;
+  let suppressions: readonly Suppression[] = [];
+  const previous = new Map(Object.entries(deterministic.previousFingerprints ?? {}));
   const done = (stage: Stage, findings: readonly Finding[]): Result<ReviewResult, ScanError> => {
     const degraded = [...deterministic.degraded, ...stage.degraded];
     return ok({
@@ -524,7 +527,12 @@ export async function runGuardrailReview(
         findings:
           gatePolicy === null
             ? deterministic.findings
-            : finalizeFindings([...deterministic.findings, ...findings], gatePolicy),
+            : finalizeFindings([...deterministic.findings, ...findings], gatePolicy, {
+                suppressions,
+                nowMs: clock.nowMs(),
+                previousFingerprints: previous,
+              }),
+        ...(previous.size === 0 ? {} : { previousFingerprints: Object.fromEntries(previous) }),
         durationMs: clock.nowMs() - startedAt,
         modelUsed: stage.modelUsed,
         notes: [...deterministic.notes, ...stage.notes],
@@ -556,14 +564,18 @@ export async function runGuardrailReview(
     const headFiles = await frozen.listFiles(headSha);
     const baseFiles = await frozen.listFiles(baseSha);
     if (!headFiles.ok || !baseFiles.ok) return broken('The model review was skipped: git cannot list the files.');
-    const head = await loadPolicy(shared, headSha, new Set(headFiles.value));
+    const { trusted: given } = shared;
+    const head = given === undefined ? await loadPolicy(shared, headSha, new Set(headFiles.value)) : ok(given.policy);
     if (!head.ok) return head;
+    const loadedSuppressions = await loadSuppressions(shared, baseSha);
+    if (!loadedSuppressions.ok) return loadedSuppressions;
+    suppressions = loadedSuppressions.value;
     const policy = head.value.policy;
     gatePolicy = policy;
     failOnDegraded = policy.review?.fail_on_degraded === true;
 
     // Consent to send code, the provider, and the budget come from the base, so a change cannot grant them.
-    const base = await loadPolicy(shared, baseSha, new Set(baseFiles.value));
+    const base = given === undefined ? await loadPolicy(shared, baseSha, new Set(baseFiles.value)) : ok(given.policy);
     if (!base.ok) return broken('The model review was skipped: the policy of the base commit cannot be used.');
     const trusted: Policy = {
       ...policy,
@@ -591,9 +603,13 @@ export async function runGuardrailReview(
       model_alias: stage.modelAlias,
       prompt_version: stage.modelAlias === null ? null : PROMPT_VERSION,
     };
+    const record = renameAwareFingerprinter(
+      new Map(parsed.value.flatMap((file) => (file.previousPath === null ? [] : [[file.path, file.previousPath] as const]))),
+      previous,
+    );
     const findings = material.value.candidates.flatMap((candidate) => {
       const outcome = stage.outcomes.get(candidate.candidate_id) ?? notVerified(candidate.candidate_id, 'Not checked.');
-      return toFinding(candidate, outcome, policy, run, clock.nowMs(), material.value) ?? [];
+      return toFinding(candidate, outcome, policy, run, clock.nowMs(), material.value, record) ?? [];
     });
     return done(stage, findings);
   } catch (error) {

@@ -1,6 +1,7 @@
+import { renameAwareFingerprinter, type Fingerprinter } from '../../domain/fingerprint.js';
 import { matchesAny } from '../../domain/glob.js';
 import { err, ok, type Result } from '../../domain/result.js';
-import type { Finding, Policy } from '../../domain/types.js';
+import type { Finding, Policy, Suppression } from '../../domain/types.js';
 import type { Clock } from '../../ports/clock.js';
 import type { ChangeRequest, GitError, GitSource } from '../../ports/git_source.js';
 import type { FileSummary, SourceParser } from '../../ports/language_adapter.js';
@@ -14,6 +15,12 @@ import { parseDiff, type DiffFile } from '../diff/diff_parser.js';
 import { classifyFile, DEFAULT_MAX_BYTES } from '../diff/file_classifier.js';
 import { POLICY_FILE } from '../policy/defaults.js';
 import { formatPolicyError, resolvePolicy, type ResolvedPolicy } from '../policy/resolve_policy.js';
+import {
+  MAX_SUPPRESSION_BYTES,
+  parseSuppressions,
+  SUPPRESSION_FILE,
+  suppressionNotes,
+} from '../policy/suppressions.js';
 import { RULES } from '../rules/registry.js';
 import { finalizeFindings } from './finalize.js';
 
@@ -23,6 +30,14 @@ export interface ScanDependencies {
   readonly newRunId: () => string;
   readonly readPolicy: ReadPolicyDocument;
   readonly parser: SourceParser;
+  /**
+   * Policy and suppressions that the caller read from a trusted place, such as the base commit
+   * on GitHub. When set, the change under review is never asked for either of them.
+   */
+  readonly trusted?: {
+    readonly policy: ResolvedPolicy;
+    readonly suppressions: readonly Suppression[];
+  };
 }
 
 export interface ScanError {
@@ -95,6 +110,28 @@ export async function loadPolicy(
   return resolved.ok ? ok(resolved.value) : fail(resolved.error.map(formatPolicyError));
 }
 
+/**
+ * Suppressions always come from the base of the change, so a change cannot hide its own findings.
+ */
+export async function loadSuppressions(
+  dependencies: ScanDependencies,
+  baseSha: string,
+): Promise<Result<readonly Suppression[], ScanError>> {
+  if (dependencies.trusted !== undefined) return ok(dependencies.trusted.suppressions);
+  const { git } = dependencies;
+  const listed = await git.listFiles(baseSha);
+  if (!listed.ok) return gitFailed(listed.error);
+  if (!listed.value.includes(SUPPRESSION_FILE)) return ok([]);
+  const size = await git.fileSize(baseSha, SUPPRESSION_FILE);
+  if (!size.ok) return gitFailed(size.error);
+  if (size.value > MAX_SUPPRESSION_BYTES) {
+    return err({ message: `${SUPPRESSION_FILE}: the file is larger than 512 KB` });
+  }
+  const content = await git.readFile(baseSha, SUPPRESSION_FILE);
+  if (!content.ok) return gitFailed(content.error);
+  return parseSuppressions(new TextDecoder().decode(content.value));
+}
+
 interface ArchitectureCheck {
   readonly files: readonly DiffFile[];
   readonly baseSha: string;
@@ -103,6 +140,7 @@ interface ArchitectureCheck {
   readonly policy: Policy;
   readonly run: Finding['run'];
   readonly prefetchedHead: ReadonlyMap<string, Uint8Array>;
+  readonly fingerprint: Fingerprinter;
 }
 
 interface CheckResult {
@@ -195,6 +233,7 @@ async function checkArchitecture(
     policy,
     run: check.run,
     nowMs: clock.nowMs(),
+    fingerprint: check.fingerprint,
   });
   if (!analyzed.ok) return err({ message: analyzed.error.message });
 
@@ -226,9 +265,21 @@ export async function runScan(
   if (!listed.ok) return gitFailed(listed.error);
   const tracked = new Set(listed.value);
 
-  const loaded = await loadPolicy(dependencies, headSha, tracked);
+  const loaded =
+    dependencies.trusted === undefined
+      ? await loadPolicy(dependencies, headSha, tracked)
+      : ok(dependencies.trusted.policy);
   if (!loaded.ok) return loaded;
   const { policy, source, hash } = loaded.value;
+
+  const suppressions = await loadSuppressions(dependencies, baseSha);
+  if (!suppressions.ok) return suppressions;
+
+  const previousPaths = new Map(
+    parsed.value.flatMap((file) => (file.previousPath === null ? [] : [[file.path, file.previousPath] as const])),
+  );
+  const previous = new Map<string, string>();
+  const fingerprint = renameAwareFingerprinter(previousPaths, previous);
 
   const blocks: AddedBlock[] = [];
   const skipped: SkippedFile[] = [];
@@ -288,11 +339,17 @@ export async function runScan(
   };
 
   const findings: Finding[] = [
-    ...analyzeSecrets({ blocks, nowMs: clock.nowMs(), run }),
-    ...analyzePolicyChanges({ files: parsed.value.map(changedPath), policy, run, nowMs: clock.nowMs() }),
+    ...analyzeSecrets({ blocks, nowMs: clock.nowMs(), run, fingerprint }),
+    ...analyzePolicyChanges({
+      files: parsed.value.map(changedPath),
+      policy,
+      run,
+      nowMs: clock.nowMs(),
+      fingerprint,
+    }),
   ];
 
-  const notes: string[] = [];
+  const notes: string[] = suppressionNotes(suppressions.value, clock.nowMs());
   const degraded = new Set<string>();
   let crashed = false;
   const hasLayers = Object.keys(policy.layers ?? {}).length > 0;
@@ -303,7 +360,7 @@ export async function runScan(
     try {
       const checked = await checkArchitecture(
         dependencies,
-        { files: parsed.value, baseSha, headSha, tracked, policy, run, prefetchedHead },
+        { files: parsed.value, baseSha, headSha, tracked, policy, run, prefetchedHead, fingerprint },
         degraded,
       );
       if (!checked.ok) return checked;
@@ -321,7 +378,12 @@ export async function runScan(
     runId,
     baseSha,
     headSha,
-    findings: finalizeFindings(findings, policy),
+    findings: finalizeFindings(findings, policy, {
+      suppressions: suppressions.value,
+      nowMs: clock.nowMs(),
+      previousFingerprints: previous,
+    }),
+    ...(previous.size === 0 ? {} : { previousFingerprints: Object.fromEntries(previous) }),
     filesChanged: parsed.value.length,
     filesChecked,
     skipped,

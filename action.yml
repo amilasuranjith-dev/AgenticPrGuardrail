@@ -1,0 +1,40 @@
+name: AgenticPrGuardrail
+description: Checks a pull request for secrets, architecture violations, and risky code.
+
+# Use it on "pull_request" only, after actions/checkout with "fetch-depth: 0".
+# Permissions needed: contents read, pull-requests write, checks write.
+# API keys are read from the environment, never from inputs.
+
+inputs:
+  provider:
+    description: "none, anthropic, openai, gemini, or ollama. Empty uses llm.provider of the policy."
+    required: false
+    default: ""
+  model:
+    description: "Model name. Empty uses llm.model of the policy."
+    required: false
+    default: ""
+  strict:
+    description: "true lets medium findings block."
+    required: false
+    default: "false"
+  max_cost_usd:
+    description: "Most to spend on a model, from 0 to 5.00. Empty uses the policy, which is 0.15 by default."
+    required: false
+    default: ""
+  format:
+    description: "What is written to the log: terminal, json, or sarif."
+    required: false
+    default: "terminal"
+  sarif_output:
+    description: "A file in the workspace for a SARIF 2.1.0 report. Empty writes none."
+    required: false
+    default: ""
+  github_token:
+    description: "Token used to read the base commit and to publish results."
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: node24
+  main: dist/action.js

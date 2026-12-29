@@ -9,7 +9,8 @@
 *.db
 *.db-shm
 *.db-wal
-.guardrail/
+.guardrail/*
+!.guardrail/suppressions.json
 *.sarif
 
 # Private agent and planning files

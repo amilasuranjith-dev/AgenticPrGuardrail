@@ -1,4 +1,4 @@
-import { computeFingerprint, findingId } from '../../domain/fingerprint.js';
+import { computeFingerprint, findingId, type Fingerprinter } from '../../domain/fingerprint.js';
 import { matchesAny, matchesGlob } from '../../domain/glob.js';
 import { err, ok, type Result } from '../../domain/result.js';
 import type { Finding, Policy } from '../../domain/types.js';
@@ -24,6 +24,7 @@ export interface ArchitectureInput {
   readonly policy: Policy;
   readonly run: Finding['run'];
   readonly nowMs: number;
+  readonly fingerprint?: Fingerprinter;
 }
 
 export interface ArchitectureOutput {
@@ -182,7 +183,7 @@ function toFinding(path: string, violation: Violation, input: ArchitectureInput)
   const mode = override?.mode ?? rule.mode;
   if (mode === 'off') return null;
 
-  const fingerprint = computeFingerprint({
+  const fingerprint = (input.fingerprint ?? computeFingerprint)({
     ruleId,
     path,
     symbol: null,

@@ -18,6 +18,7 @@
     "verify": "npm run generate:check && npm run typecheck && npm run test",
     "authors:check": "node scripts/check_authors.mjs",
     "build": "node scripts/build.mjs",
+    "build:action": "node scripts/build_action.mjs",
     "grammars:copy": "node scripts/copy_grammars.mjs",
     "grammars:check": "node scripts/copy_grammars.mjs --check",
     "self:scan": "node dist/cli.js config check && node dist/cli.js scan source=staged"

@@ -1,4 +1,4 @@
-import { computeFingerprint, findingId } from '../../domain/fingerprint.js';
+import { computeFingerprint, findingId, type Fingerprinter } from '../../domain/fingerprint.js';
 import type { Finding } from '../../domain/types.js';
 import { SECRET_FIX, SECRET_MESSAGE, SECRET_RULES, type SecretRule } from '../rules/secret_rules.js';
 import { SECRET_TYPES } from '../secrets/patterns.js';
@@ -17,6 +17,7 @@ export interface SecretAnalysisInput {
   readonly blocks: readonly AddedBlock[];
   readonly run: Finding['run'];
   readonly nowMs: number;
+  readonly fingerprint?: Fingerprinter;
 }
 
 export function analyzeSecrets(input: SecretAnalysisInput): Finding[] {
@@ -35,7 +36,7 @@ export function analyzeSecrets(input: SecretAnalysisInput): Finding[] {
       const key = JSON.stringify([block.path, sink]);
       const occurrence = (occurrences.get(key) ?? 0) + 1;
       occurrences.set(key, occurrence);
-      const fingerprint = computeFingerprint({
+      const fingerprint = (input.fingerprint ?? computeFingerprint)({
         ruleId: match.ruleId,
         path: block.path,
         symbol: null,

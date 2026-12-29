@@ -6,16 +6,20 @@ import type { ChangeRequest } from '../ports/git_source.js';
 
 export type ProviderChoice = NonNullable<NonNullable<Policy['llm']>['provider']>;
 
+export type Format = 'terminal' | 'json' | 'sarif';
+
 export type Arguments =
   | {
       readonly command: 'scan';
       readonly request: ChangeRequest;
-      readonly format: 'terminal' | 'json';
+      readonly format: Format;
+      readonly output?: string;
     }
   | {
       readonly command: 'review';
       readonly request: ChangeRequest;
-      readonly format: 'terminal' | 'json';
+      readonly format: Format;
+      readonly output?: string;
       readonly provider?: ProviderChoice;
       readonly maxCostMicroUsd?: MicroUsd;
       readonly previewEgress: boolean;
@@ -27,8 +31,8 @@ export type Arguments =
   | { readonly command: 'explain'; readonly ruleId: string };
 
 export const USAGE = [
-  'usage: guardrail scan [source=staged|range] [base_ref=<ref>] [head_ref=<ref>] [format=terminal|json]',
-  '       guardrail review [source=staged|range] [base_ref=<ref>] [head_ref=<ref>] [format=terminal|json]',
+  'usage: guardrail scan [source=staged|range] [base_ref=<ref>] [head_ref=<ref>] [format=terminal|json|sarif] [output=<path>]',
+  '       guardrail review [source=staged|range] [base_ref=<ref>] [head_ref=<ref>] [format=terminal|json|sarif] [output=<path>]',
   '                        [provider=none|anthropic|openai|gemini|ollama] [max_cost_usd=<amount>] [preview_egress=true|false]',
   '       guardrail doctor',
   '       guardrail init',
@@ -38,12 +42,12 @@ export const USAGE = [
 ].join('\n');
 
 const COMMANDS = ['scan', 'review', 'doctor', 'init', 'config', 'explain', 'cache'];
-const SCAN_OPTIONS = ['source', 'base_ref', 'head_ref', 'format'];
+const SCAN_OPTIONS = ['source', 'base_ref', 'head_ref', 'format', 'output'];
 const REVIEW_OPTIONS = [...SCAN_OPTIONS, 'provider', 'max_cost_usd', 'preview_egress'];
 const PROVIDERS: readonly ProviderChoice[] = ['none', 'anthropic', 'openai', 'gemini', 'ollama'];
 const BOOLEANS = ['true', 'false'];
 const SOURCES = ['staged', 'range'];
-const FORMATS = ['terminal', 'json'];
+const FORMATS = ['terminal', 'json', 'sarif'];
 
 function unknown(what: string, value: string, valid: readonly string[]): Result<never, string> {
   const short = value.slice(0, 40);
@@ -109,7 +113,8 @@ export function parseArguments(argv: readonly string[]): Result<Arguments, strin
 
 interface Change {
   readonly request: ChangeRequest;
-  readonly format: 'terminal' | 'json';
+  readonly format: Format;
+  readonly output?: string;
 }
 
 /** The options that `scan` and `review` share. */
@@ -132,7 +137,8 @@ function parseChange(values: ReadonlyMap<string, string>): Result<Change, string
           ...(baseRef === undefined ? {} : { baseRef }),
           ...(headRef === undefined ? {} : { headRef }),
         };
-  return ok({ request, format: format as 'terminal' | 'json' });
+  const output = values.get('output');
+  return ok({ request, format: format as Format, ...(output === undefined ? {} : { output }) });
 }
 
 function parseScan(rest: readonly string[]): Result<Arguments, string> {

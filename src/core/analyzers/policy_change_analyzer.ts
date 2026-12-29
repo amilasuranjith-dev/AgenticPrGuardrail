@@ -1,4 +1,4 @@
-import { computeFingerprint, findingId } from '../../domain/fingerprint.js';
+import { computeFingerprint, findingId, type Fingerprinter } from '../../domain/fingerprint.js';
 import { matchesAny } from '../../domain/glob.js';
 import type { Finding, Policy } from '../../domain/types.js';
 import { ARCHITECTURE_RULES } from '../rules/architecture_rules.js';
@@ -22,6 +22,7 @@ export interface PolicyChangeInput {
   readonly policy: Policy;
   readonly run: Finding['run'];
   readonly nowMs: number;
+  readonly fingerprint?: Fingerprinter;
 }
 
 export function analyzePolicyChanges(input: PolicyChangeInput): Finding[] {
@@ -34,7 +35,7 @@ export function analyzePolicyChanges(input: PolicyChangeInput): Finding[] {
       matchesAny(WATCHED, file.path) || (file.previousPath !== null && matchesAny(WATCHED, file.previousPath));
     if (!watched) continue;
 
-    const fingerprint = computeFingerprint({
+    const fingerprint = (input.fingerprint ?? computeFingerprint)({
       ruleId: 'GR_POLICY_CHANGE',
       path: file.path,
       symbol: null,

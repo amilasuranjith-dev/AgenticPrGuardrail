@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const outDirectory = join(root, 'dist', 'grammars');
+const out = process.argv.find((argument) => argument.startsWith('--out='));
+const outDirectory = out === undefined ? join(root, 'dist', 'grammars') : out.slice('--out='.length);
 const record = join(root, 'grammars', 'checksums.json');
 
 const SOURCES = [
@@ -44,7 +45,7 @@ if (!check) {
   for (const source of SOURCES) {
     copyFileSync(join(root, 'node_modules', ...source.split('/')), join(outDirectory, source.split('/')[1]));
   }
-  console.log(`Copied ${SOURCES.length} WASM files to dist/grammars.`);
+  console.log(`Copied ${SOURCES.length} WASM files to ${out === undefined ? 'dist/grammars' : outDirectory}.`);
 } else {
   console.log('Grammar checksums match.');
 }
